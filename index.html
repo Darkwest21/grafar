@@ -343,7 +343,7 @@ $('#uChk').onclick=async()=>{updMsg('Kontroluji…');try{await checkUpdate();ren
 $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(!APP&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 render();refresh();timer();autoUpd();
 }
 </script>

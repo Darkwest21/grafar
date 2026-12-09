@@ -15,6 +15,8 @@ import org.json.JSONObject
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import androidx.webkit.WebViewAssetLoader
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -66,7 +68,13 @@ class MainActivity : Activity() {
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.addJavascriptInterface(Bridge(), "GrafarApp")
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .build()
         web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(req.url)
+
             override fun shouldOverrideUrlLoading(view: WebView, req: WebResourceRequest): Boolean {
                 if (req.url.host == HOST) return false
                 try { startActivity(Intent(Intent.ACTION_VIEW, req.url)) } catch (e: Exception) { }
@@ -74,7 +82,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(web)
-        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(URL)
+        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(START_URL)
     }
 
     private fun jsMsg(t: String) {
@@ -146,7 +154,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        const val HOST = "darkwest21.github.io"
-        const val URL = "https://darkwest21.github.io/grafar/"
+        const val HOST = "appassets.androidplatform.net"
+        const val START_URL = "https://appassets.androidplatform.net/assets/www/index.html"
     }
 }
