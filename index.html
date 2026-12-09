@@ -259,7 +259,7 @@ function renderUpd(){
     <div class="acts"><button class="btn" data-upgo>Stáhnout a aktualizovat</button><button class="btn gh" data-upskip>Později</button></div><p class="sub" id="upMsg2"></p></div>`:'';
 }
 function doUpdate(){if(!S.upd)return;
-  if(APP&&APP.installUpdate){APP.installUpdate(S.upd.url);updMsg('Stahuji novou verzi…')}
+  if(APP&&APP.installUpdate){updMsg('Otevírám stažení…');APP.installUpdate(S.upd.url)}
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
 function updMsg(t){['#uMsg','#upMsg2','#verM'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;

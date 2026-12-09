@@ -5,14 +5,10 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.core.content.FileProvider
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import org.json.JSONObject
 import android.os.Bundle
+import android.view.WindowInsets
+import android.widget.FrameLayout
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -39,7 +35,14 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun installUpdate(url: String) {
             if (!url.startsWith("https://github.com/Darkwest21/grafar/")) return
-            Thread { downloadAndInstall(url) }.start()
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    jsMsg("Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat. Seznam a nastavení zůstanou.")
+                } catch (e: Exception) {
+                    jsMsg("Nepodařilo se otevřít prohlížeč.")
+                }
+            }
         }
 
         @JavascriptInterface
@@ -62,7 +65,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = 0xFF0D1117.toInt()
+        @Suppress("DEPRECATION")
+        window.statusBarColor = 0xFF000000.toInt()
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = 0xFF000000.toInt()
         web = WebView(this)
         web.setBackgroundColor(0xFF0D1117.toInt())
         web.settings.javaScriptEnabled = true
@@ -81,66 +87,25 @@ class MainActivity : Activity() {
                 return true
             }
         }
-        setContentView(web)
+        val root = FrameLayout(this)
+        root.setBackgroundColor(0xFF000000.toInt())
+        root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                val b = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime())
+                v.setPadding(b.left, b.top, b.right, b.bottom)
+            } else {
+                @Suppress("DEPRECATION")
+                v.setPadding(insets.systemWindowInsetLeft, insets.systemWindowInsetTop, insets.systemWindowInsetRight, insets.systemWindowInsetBottom)
+            }
+            insets
+        }
+        setContentView(root)
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(START_URL)
     }
 
     private fun jsMsg(t: String) {
         runOnUiThread { web.evaluateJavascript("window.grafarUpd&&grafarUpd(" + JSONObject.quote(t) + ")", null) }
-    }
-
-    private fun downloadAndInstall(url: String) {
-        try {
-            val f = File(cacheDir, "grafar-update.apk")
-            var con = URL(url).openConnection() as HttpURLConnection
-            con.instanceFollowRedirects = true
-            con.connectTimeout = 15000
-            con.readTimeout = 30000
-            var hops = 0
-            while (con.responseCode in 300..399 && hops < 5) {
-                val loc = con.getHeaderField("Location") ?: break
-                con.disconnect()
-                con = URL(URL(url), loc).openConnection() as HttpURLConnection
-                hops++
-            }
-            val total = con.contentLengthLong
-            var done = 0L
-            var lastPct = -1
-            con.inputStream.use { input ->
-                f.outputStream().use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        done += n
-                        if (total > 0) {
-                            val pct = (done * 100 / total).toInt()
-                            if (pct / 10 != lastPct / 10) { lastPct = pct; jsMsg("Stahuji novou verzi… $pct %") }
-                        }
-                    }
-                }
-            }
-            con.disconnect()
-            runOnUiThread { openInstaller(f) }
-        } catch (e: Exception) {
-            jsMsg("Stažení se nepovedlo, otevírám prohlížeč.")
-            runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (x: Exception) { } }
-        }
-    }
-
-    private fun openInstaller(f: File) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
-            jsMsg("Povol Grafáři instalaci aplikací, vrať se a klepni znovu na Stáhnout a aktualizovat.")
-            startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
-            return
-        }
-        val uri = FileProvider.getUriForFile(this, "$packageName.files", f)
-        val i = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(uri, "application/vnd.android.package-archive")
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        jsMsg("Potvrď v okně Androidu Aktualizovat. Seznam a nastavení zůstanou.")
-        startActivity(i)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
