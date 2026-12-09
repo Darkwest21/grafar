@@ -46,6 +46,7 @@ main{padding:8px 12px 90px;max-width:760px;margin:0 auto}
 .res{padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer}.res:hover{background:var(--card)}
 .fab{position:fixed;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#111;font-size:30px;cursor:pointer;box-shadow:0 6px 20px #0008}
 a{color:var(--acc)}
+[hidden]{display:none!important}
 /* widget mode */
 body.w header,body.w .fab,body.w .tabs{display:none}
 body.w main{padding:6px}
@@ -88,7 +89,9 @@ body.w .wh{display:flex}
   <div class="fld"><label for="kCG">CoinGecko Demo klíč (nepovinné, vyšší limity)</label><input id="kCG" autocomplete="off"></div>
   <div class="fld"><label for="rf">Automatická obnova</label>
     <select id="rf"><option value="0">Vypnuto</option><option value="60">Každou minutu</option><option value="300">Každých 5 minut</option></select></div>
-  <p class="sub">Widget: otevři tuto stránku s <b>#widget</b> na konci adresy, dostaneš zjednodušený přehled pro plochu.</p>
+  <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button></div>
+  <p class="sub" id="apkL">Widget na plochu Androidu: stáhni si <a href="https://github.com/Darkwest21/grafar/releases/latest/download/grafar.apk">aplikaci Grafář (APK)</a> a v ní klepni na „Přidat widget na plochu“.</p>
+  <p class="sub">Widget ukazuje prvních 8 položek ze seznamu v měně, kterou máš zvolenou.</p>
   <p class="sub">Data: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a>, <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a>, kurzy <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a> (ECB). Zlato a stříbro bez klíče = tokeny PAXG a KAG, kopírují cenu kovu jen přibližně.</p>
   <div class="acts"><button class="btn" id="saveS">Uložit</button><button class="btn gh" data-close>Zavřít</button></div>
 </div></div>
@@ -151,9 +154,13 @@ function render(){
     <div class="pr"><div>${fmt(q?conv(q.p):NaN)}</div><div class="ch ${c>=0?'up':'down'}">${pct(c)}</div></div></div>`}).join('');
   const er=S.err.length?`<div class="msg">Nepodařilo se načíst: ${S.err.map(esc).join(', ')}</div>`:'';
   $('#list').innerHTML=(rows||'<div class="msg">Tady zatím nic není. Přidej položku tlačítkem +.</div>')+er;
+  syncApp();
   $('#wU').textContent=new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+' · '+S.cur;
   $('#cur').value=S.cur;
 }
+const APP=window.GrafarApp;
+if(APP){$('#appW').hidden=false;$('#apkL').hidden=true;$('#pinW').onclick=()=>APP.pinWidget()}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:S.items.map(i=>({s:i.s,cg:i.cg||null,td:i.td||null}))}))}catch(e){}}
 async function refresh(){S.err=[];await Promise.all([rates(),crypto(),stocks()]);save('quotes',S.q);render()}
 
 /* detail + chart */
