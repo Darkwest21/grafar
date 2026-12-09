@@ -38,11 +38,11 @@ class MainActivity : Activity() {
         fun installUpdate(url: String) {
             if (!url.startsWith("https://github.com/Darkwest21/grafar/")) return
             runOnUiThread {
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                    jsMsg("Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat. Seznam a nastavení zůstanou.")
-                } catch (e: Exception) {
-                    jsMsg("Nepodařilo se otevřít prohlížeč.")
+                if (!Updater.canInstall(this@MainActivity)) {
+                    jsMsg("Povol Grafáři instalaci aktualizací (jen jednou), vrať se a klepni znovu na Aktualizovat.")
+                    Updater.openPermission(this@MainActivity)
+                } else {
+                    Thread { Updater.run(this@MainActivity, url) { jsMsg(it) } }.start()
                 }
             }
         }
