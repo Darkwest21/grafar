@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1117">
+<title>Trhy</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#0d1117;--card:#161b22;--line:#262d36;--ink:#e6edf3;--mut:#8b949e;--up:#2fbf71;--down:#f0504a;--acc:#f2b33d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{font-size:22px;margin:0;flex:1}
+select,input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;font-size:16px}
+.ib{background:var(--card);border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:44px;cursor:pointer}
+.tot{margin:8px 0 2px;font-size:30px;font-weight:700;white-space:nowrap}
+.sub{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 14px;cursor:pointer;min-height:38px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{padding:8px 12px 90px;max-width:760px;margin:0 auto}
+.row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:var(--card)}
+.ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--card);border:1px solid var(--line)}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ch{font-size:14px}.up{color:var(--up)}.down{color:var(--down)}
+.msg{padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--mut);margin:12px 0;font-size:14px}
+.sheet{position:fixed;inset:0;background:#000a;display:none;z-index:10;align-items:flex-end;justify-content:center}
+.sheet.on{display:flex}
+.pane{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:16px}
+.pane h2{margin:0 0 4px;font-size:22px}
+.fig{position:relative;height:260px;margin:12px 0}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.rng{display:flex;gap:6px;flex-wrap:wrap}
+.rng button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer}
+.rng button.on{background:var(--card);border-color:var(--acc);color:var(--acc)}
+.fld{display:grid;gap:4px;margin:12px 0}.fld label{font-size:14px;color:var(--mut)}
+.btn{background:var(--acc);color:#111;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
+.btn.gh{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.res{padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer}.res:hover{background:var(--card)}
+.fab{position:fixed;right:18px;bottom:18px;width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:#111;font-size:30px;cursor:pointer;box-shadow:0 6px 20px #0008}
+a{color:var(--acc)}
+/* widget mode */
+body.w header,body.w .fab,body.w .tabs{display:none}
+body.w main{padding:6px}
+body.w .row{padding:6px 4px;grid-template-columns:minmax(0,1fr) auto}
+body.w .ic,body.w .row .sub{display:none}
+body.w .pr{display:flex;gap:10px;align-items:baseline}body.w .ch{min-width:5.5em}
+body.w .wh{display:flex}
+.wh{display:none;justify-content:space-between;color:var(--mut);font-size:12px;padding:0 4px 4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Trhy</h1>
+    <select id="cur" aria-label="Měna zobrazení">
+      <option>CZK</option><option>EUR</option><option>USD</option><option>GBP</option><option>PLN</option><option>CHF</option>
+    </select>
+    <button class="ib" id="setB" aria-label="Nastavení">⚙</button>
+  </div>
+  <div class="tot" id="tot">–</div>
+  <div class="sub" id="totS">Hodnota portfolia (zadej množství u položek)</div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<div class="wh"><span id="wT">Trhy</span><span id="wU"></span></div>
+<main id="list"><div class="msg">Načítám ceny…</div></main>
+<button class="fab" id="addB" aria-label="Přidat položku">+</button>
+
+<div class="sheet" id="det"><div class="pane" id="detP"></div></div>
+<div class="sheet" id="add"><div class="pane">
+  <h2>Přidat položku</h2>
+  <div class="fld"><label for="aT">Typ</label>
+    <select id="aT"><option value="crypto">Kryptoměna</option><option value="stock">Akcie</option><option value="etf">ETF</option></select></div>
+  <div class="fld"><label for="aQ">Hledat (název nebo zkratka)</label><input id="aQ" placeholder="např. bitcoin, AAPL, SPY"></div>
+  <div id="aR"></div>
+  <div class="acts"><button class="btn gh" data-close>Zavřít</button></div>
+</div></div>
+<div class="sheet" id="set"><div class="pane">
+  <h2>Nastavení</h2>
+  <div class="fld"><label for="kTD">Twelve Data API klíč (akcie a ETF, zdarma na twelvedata.com)</label><input id="kTD" autocomplete="off"></div>
+  <div class="fld"><label for="kCG">CoinGecko Demo klíč (nepovinné, vyšší limity)</label><input id="kCG" autocomplete="off"></div>
+  <div class="fld"><label for="rf">Automatická obnova</label>
+    <select id="rf"><option value="0">Vypnuto</option><option value="60">Každou minutu</option><option value="300">Každých 5 minut</option></select></div>
+  <p class="sub">Widget: otevři tuto stránku s <b>#widget</b> na konci adresy, dostaneš zjednodušený přehled pro plochu.</p>
+  <p class="sub">Data: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a>, <a href="https://twelvedata.com" target="_blank" rel="noopener">Twelve Data</a>, kurzy <a href="https://frankfurter.dev" target="_blank" rel="noopener">Frankfurter</a> (ECB). Zlato a stříbro bez klíče = tokeny PAXG a KAG, kopírují cenu kovu jen přibližně.</p>
+  <div class="acts"><button class="btn" id="saveS">Uložit</button><button class="btn gh" data-close>Zavřít</button></div>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEF=[
+ {t:'crypto',s:'BTC',n:'Bitcoin',cg:'bitcoin'},{t:'crypto',s:'ETH',n:'Ethereum',cg:'ethereum'},{t:'crypto',s:'SOL',n:'Solana',cg:'solana'},
+ {t:'stock',s:'AAPL',n:'Apple',td:'AAPL'},{t:'stock',s:'NVDA',n:'NVIDIA',td:'NVDA'},{t:'stock',s:'MSFT',n:'Microsoft',td:'MSFT'},
+ {t:'etf',s:'SPY',n:'S&P 500 ETF',td:'SPY'},{t:'etf',s:'QQQ',n:'Nasdaq 100 ETF',td:'QQQ'},{t:'etf',s:'VT',n:'Celosvětový ETF',td:'VT'},
+ {t:'metal',s:'XAU',n:'Zlato (1 oz)',cg:'pax-gold'},{t:'metal',s:'XAG',n:'Stříbro (1 oz)',cg:'kinesis-silver'}];
+const TABS=[['all','Vše'],['crypto','Krypto'],['stock','Akcie'],['etf','ETF'],['metal','Kovy']];
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const S={items:load('items',DEF),cur:load('cur','CZK'),kTD:load('kTD',''),kCG:load('kCG',''),rf:load('rf','300'),tab:'all',rates:load('rates',{USD:1}),q:load('quotes',{}),err:[]};
+S.items.forEach(i=>i.id=i.id||i.t+':'+(i.cg||i.td));
+const W=location.hash==='#widget';if(W)document.body.classList.add('w');
+
+const fmt=(v,c=S.cur)=>{if(v==null||isNaN(v))return '–';const a=Math.abs(v);return new Intl.NumberFormat('cs-CZ',{style:'currency',currency:c,maximumFractionDigits:a>=1000?0:a>=1?2:6}).format(v)};
+const pct=v=>v==null||isNaN(v)?'':(v>=0?'+':'')+v.toFixed(2).replace('.',',')+' %';
+const conv=usd=>usd*(S.rates[S.cur]||NaN);
+
+async function j(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error(r.status);return r.json()}
+const cgBase='https://api.coingecko.com/api/v3';
+const cgQ=()=>S.kCG?'&x_cg_demo_api_key='+encodeURIComponent(S.kCG):'';
+
+async function rates(){
+  try{const d=await j('https://api.frankfurter.dev/v1/latest?base=USD&symbols=CZK,EUR,GBP,PLN,CHF');S.rates={USD:1,...d.rates}}
+  catch(e){try{const d=await j(cgBase+'/exchange_rates?'+cgQ());const r=d.rates,u=r.usd.value;S.rates={USD:1};['CZK','EUR','GBP','PLN','CHF'].forEach(c=>S.rates[c]=r[c.toLowerCase()].value/u)}catch(e2){S.err.push('kurzy měn')}}
+  save('rates',S.rates);
+}
+async function crypto(){
+  const ids=[...new Set(S.items.filter(i=>i.cg).map(i=>i.cg))];if(!ids.length)return;
+  try{const d=await j(cgBase+'/coins/markets?vs_currency=usd&ids='+ids.join(',')+'&price_change_percentage=24h'+cgQ());
+    d.forEach(c=>S.q['cg:'+c.id]={p:c.current_price,c:c.price_change_percentage_24h,ts:Date.now()})}
+  catch(e){S.err.push('krypto/kovy (CoinGecko)')}
+}
+async function stocks(){
+  const sy=[...new Set(S.items.filter(i=>i.td).map(i=>i.td))];if(!sy.length)return;
+  if(!S.kTD){S.err.push('akcie a ETF potřebují Twelve Data klíč (⚙)');return}
+  try{const d=await j('https://api.twelvedata.com/quote?symbol='+encodeURIComponent(sy.join(','))+'&apikey='+encodeURIComponent(S.kTD));
+    const m=sy.length===1?{[sy[0]]:d}:d;
+    for(const k in m){const x=m[k];if(x&&x.close)S.q['td:'+k]={p:+x.close,c:+x.percent_change,ts:Date.now()};else if(x&&x.message)S.err.push(k+': '+x.message)}}
+  catch(e){S.err.push('akcie a ETF (Twelve Data)')}
+}
+const qOf=i=>S.q[i.cg?'cg:'+i.cg:'td:'+i.td];
+
+function render(){
+  $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
+  const it=S.items.filter(i=>S.tab==='all'||i.t===S.tab);
+  let tot=0,tot0=0,has=false;
+  S.items.forEach(i=>{const q=qOf(i);if(i.qty&&q){has=true;const v=conv(q.p)*i.qty;tot+=v;tot0+=v/(1+(q.c||0)/100)}});
+  $('#tot').textContent=has?fmt(tot):fmt(0);
+  $('#totS').innerHTML=has?`<span class="${tot>=tot0?'up':'down'}">${pct((tot/tot0-1)*100)}</span> za 24 h`:'Hodnota portfolia (zadej množství u položek)';
+  const rows=it.map(i=>{const q=qOf(i);const c=q?.c;
+    return `<div class="row" data-id="${esc(i.id)}"><div class="ic">${esc(i.s.slice(0,4))}</div>
+    <div><div class="nm">${W?esc(i.s):esc(i.n)}</div><div class="sub">${esc(i.s)}${i.qty?' · '+esc(i.qty)+' ks = '+fmt(q?conv(q.p)*i.qty:NaN):''}</div></div>
+    <div class="pr"><div>${fmt(q?conv(q.p):NaN)}</div><div class="ch ${c>=0?'up':'down'}">${pct(c)}</div></div></div>`}).join('');
+  const er=S.err.length?`<div class="msg">Nepodařilo se načíst: ${S.err.map(esc).join(', ')}</div>`:'';
+  $('#list').innerHTML=(rows||'<div class="msg">Tady zatím nic není. Přidej položku tlačítkem +.</div>')+er;
+  $('#wU').textContent=new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+' · '+S.cur;
+  $('#cur').value=S.cur;
+}
+async function refresh(){S.err=[];await Promise.all([rates(),crypto(),stocks()]);save('quotes',S.q);render()}
+
+/* detail + chart */
+const RNG=[['1D',1],['1T',7],['1M',30],['3M',90],['1R',365],['5R',1825]];
+let cur=null,rng=30,pts=[];
+async function hist(i,days){
+  if(i.cg){const d=await j(`${cgBase}/coins/${encodeURIComponent(i.cg)}/market_chart?vs_currency=usd&days=${Math.min(days,365)}${cgQ()}`);return d.prices.map(([t,p])=>[t,p])}
+  if(!S.kTD)throw new Error('klic');
+  const iv=days<=1?'15min':days<=7?'1h':'1day',n=days<=1?30:days<=7?40:Math.round(days*252/365);
+  const d=await j(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(i.td)}&interval=${iv}&outputsize=${n}&apikey=${encodeURIComponent(S.kTD)}`);
+  if(!d.values)throw new Error(d.message||'chyba');
+  return d.values.map(v=>[new Date(v.datetime.replace(' ','T')).getTime(),+v.close]).reverse();
+}
+function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;const q=qOf(cur);
+  $('#detP').innerHTML=`<h2>${esc(cur.n)}</h2><div class="sub">${esc(cur.s)}${cur.t==='metal'?' · přibližně přes token '+esc(cur.cg):''}</div>
+  <div class="tot" id="dP">${fmt(q?conv(q.p):NaN)}</div><div class="sub" id="dH">&nbsp;</div>
+  <div class="fig"><svg id="ch"></svg></div>
+  <div class="rng">${RNG.map(([n,d])=>`<button data-r="${d}" class="${d===rng?'on':''}">${n}</button>`).join('')}</div>
+  <p class="sub">Historie je přepočtená dnešním kurzem měny (zjednodušení).</p>
+  <div class="fld"><label for="dQ">Kolik vlastním (kusy / mince / unce)</label><input id="dQ" type="number" step="any" inputmode="decimal" value="${esc(cur.qty||'')}"></div>
+  <div class="acts"><button class="btn" id="dS">Uložit množství</button><button class="btn gh" id="dX">Odebrat ze seznamu</button><button class="btn gh" data-close>Zavřít</button></div>`;
+  $('#det').classList.add('on');loadChart();
+}
+async function loadChart(){const s=$('#ch');if(!s)return;s.innerHTML='';$('#dH').textContent='Načítám graf…';
+  try{pts=await hist(cur,rng);draw()}catch(e){pts=[];$('#dH').textContent=e.message==='klic'?'Pro graf akcií a ETF zadej Twelve Data klíč v nastavení.':'Graf se nepodařilo načíst ('+e.message+').'}}
+function draw(hi){const s=$('#ch');if(!s||!pts.length)return;const w=s.clientWidth,h=s.clientHeight,p=8;
+  const ys=pts.map(x=>conv(x[1])),mn=Math.min(...ys),mx=Math.max(...ys),t0=pts[0][0],t1=pts[pts.length-1][0];
+  const X=t=>p+(t-t0)/(t1-t0||1)*(w-2*p),Y=v=>p+(1-(v-mn)/(mx-mn||1))*(h-2*p-18);
+  const up=ys[ys.length-1]>=ys[0],col=up?'var(--up)':'var(--down)';
+  const d=pts.map((x,k)=>(k?'L':'M')+X(x[0]).toFixed(1)+' '+Y(ys[k]).toFixed(1)).join('');
+  let o=`<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${up?'#2fbf71':'#f0504a'}" stop-opacity=".35"/><stop offset="1" stop-opacity="0" stop-color="#000"/></linearGradient></defs>
+  <path d="${d}L${X(t1)} ${h-18}L${X(t0)} ${h-18}Z" fill="url(#g)"/><path d="${d}" fill="none" stroke="${col}" stroke-width="2"/>
+  <text x="${w-p}" y="14" text-anchor="end" fill="var(--mut)" font-size="12">${esc(fmt(mx))}</text><text x="${w-p}" y="${h-22}" text-anchor="end" fill="var(--mut)" font-size="12">${esc(fmt(mn))}</text>`;
+  const ch=(ys[ys.length-1]/ys[0]-1)*100;let info=`<span class="${up?'up':'down'}">${pct(ch)}</span> za zvolené období`;
+  if(hi!=null){const k=hi,x=X(pts[k][0]);o+=`<line x1="${x}" x2="${x}" y1="0" y2="${h-18}" stroke="var(--mut)" stroke-dasharray="3 3"/><circle cx="${x}" cy="${Y(ys[k])}" r="4" fill="${col}"/>`;
+    info=esc(new Date(pts[k][0]).toLocaleString('cs-CZ',rng<=7?{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}:{day:'numeric',month:'numeric',year:'numeric'}))+' · '+esc(fmt(ys[k]))}
+  s.innerHTML=o;$('#dH').innerHTML=info;
+}
+const ro=new ResizeObserver(()=>draw());ro.observe($('#det'));
+document.addEventListener('pointermove',e=>{const s=$('#ch');if(!s||e.target!==s&&!s.contains(e.target)||!pts.length)return;
+  const r=s.getBoundingClientRect(),f=(e.clientX-r.left)/r.width;draw(Math.max(0,Math.min(pts.length-1,Math.round(f*(pts.length-1)))))});
+document.addEventListener('pointerleave',()=>draw(),true);
+
+/* search */
+let st;
+$('#aQ').addEventListener('input',()=>{clearTimeout(st);st=setTimeout(search,400)});
+$('#aT').addEventListener('change',search);
+async function search(){const q=$('#aQ').value.trim(),t=$('#aT').value,R=$('#aR');if(q.length<2){R.innerHTML='';return}
+  R.innerHTML='<div class="sub">Hledám…</div>';
+  try{let res=[];
+    if(t==='crypto'){const d=await j(cgBase+'/search?query='+encodeURIComponent(q)+cgQ());res=d.coins.slice(0,12).map(c=>({t,s:c.symbol.toUpperCase(),n:c.name,cg:c.id}))}
+    else{const d=await j('https://api.twelvedata.com/symbol_search?symbol='+encodeURIComponent(q)+(S.kTD?'&apikey='+encodeURIComponent(S.kTD):''));
+      res=(d.data||[]).filter(x=>t==='etf'?/etf|fund/i.test(x.instrument_type):/stock/i.test(x.instrument_type)).slice(0,12)
+        .map(x=>({t,s:x.symbol,n:x.instrument_name+' ('+x.exchange+')',td:x.symbol+(x.country&&x.country!=='United States'?':'+x.exchange:'')}))}
+    R.innerHTML=res.map((r,k)=>`<div class="res" data-k="${k}"><b>${esc(r.s)}</b> · ${esc(r.n)}</div>`).join('')||'<div class="sub">Nic nenalezeno.</div>';
+    R.onclick=e=>{const el=e.target.closest('.res');if(!el)return;const r=res[+el.dataset.k];r.id=r.t+':'+(r.cg||r.td);
+      if(!S.items.some(i=>i.id===r.id)){S.items.push(r);save('items',S.items)}$('#add').classList.remove('on');refresh()};
+  }catch(e){R.innerHTML='<div class="sub">Hledání selhalo ('+esc(e.message)+').</div>'}
+}
+
+/* events */
+document.addEventListener('click',e=>{const t=e.target;
+  if(t.dataset.tab){S.tab=t.dataset.tab;render()}
+  else if(t.closest('.row')&&!W)openDet(t.closest('.row').dataset.id);
+  else if(t.dataset.r){rng=+t.dataset.r;document.querySelectorAll('.rng button').forEach(b=>b.classList.toggle('on',b===t));loadChart()}
+  else if(t.dataset.close!==undefined||t.classList.contains('sheet'))t.closest('.sheet').classList.remove('on');
+  else if(t.id==='dS'){cur.qty=parseFloat($('#dQ').value)||0;save('items',S.items);render();$('#det').classList.remove('on')}
+  else if(t.id==='dX'){S.items=S.items.filter(i=>i!==cur);save('items',S.items);render();$('#det').classList.remove('on')}
+});
+$('#addB').onclick=()=>{$('#add').classList.add('on');$('#aQ').focus()};
+$('#setB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').value=S.rf;$('#set').classList.add('on')};
+$('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
+$('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
+let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();refresh();timer();
+}
+</script>
+</body>
+</html>
