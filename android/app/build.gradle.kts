@@ -7,7 +7,7 @@ android {
     namespace = "cz.grafar"
     compileSdk = 35
     defaultConfig {
-        applicationId = "cz.grafar"
+        applicationId = "cz.darkwest.grafar"
         minSdk = 26
         targetSdk = 35
         versionCode = vc
@@ -15,10 +15,18 @@ android {
     }
     signingConfigs {
         create("rel") {
-            storeFile = file("../grafar.jks")
-            storePassword = "grafar123"
-            keyAlias = "grafar"
-            keyPassword = "grafar123"
+            val ks = System.getenv("KEYSTORE_FILE")
+            if (ks != null && ks.isNotBlank()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("KEYSTORE_PASS")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEYSTORE_PASS")
+            } else {
+                storeFile = file("../grafar.jks")
+                storePassword = "grafar123"
+                keyAlias = "grafar"
+                keyPassword = "grafar123"
+            }
         }
     }
     buildTypes {
