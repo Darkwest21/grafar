@@ -6,6 +6,8 @@ import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import android.os.Bundle
 import android.view.WindowInsets
 import android.widget.FrameLayout
@@ -43,6 +45,20 @@ class MainActivity : Activity() {
                     jsMsg("Nepodařilo se otevřít prohlížeč.")
                 }
             }
+        }
+
+        @JavascriptInterface
+        fun httpGet(id: String, url: String) {
+            val host = try { Uri.parse(url).host ?: "" } catch (e: Exception) { "" }
+            if (!host.endsWith("finance.yahoo.com")) { httpDone(id, 0, ""); return }
+            Thread {
+                try {
+                    val (code, body) = Data.http(url)
+                    httpDone(id, code, body)
+                } catch (e: Exception) {
+                    httpDone(id, 0, "")
+                }
+            }.start()
         }
 
         @JavascriptInterface
@@ -102,6 +118,12 @@ class MainActivity : Activity() {
         }
         setContentView(root)
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(START_URL)
+    }
+
+    private fun httpDone(id: String, code: Int, body: String) {
+        runOnUiThread {
+            web.evaluateJavascript("window.grafarHttp&&grafarHttp(" + JSONObject.quote(id) + "," + code + "," + JSONObject.quote(body) + ")", null)
+        }
     }
 
     private fun jsMsg(t: String) {
