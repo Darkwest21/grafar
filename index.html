@@ -61,6 +61,7 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .up{color:var(--up)}.down{color:var(--down)}
 .d1{position:absolute;left:50%;bottom:4px;font-size:11px;color:var(--mut);transform:translateX(-50%)}
 .msg{padding:14px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);margin:12px 0;font-size:14px}
+.verf{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 2px 4px;color:var(--mut);font-size:14px}
 .upd{background:#1d2a1f;border:1px solid #2e5a3a;border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .sheet{position:fixed;inset:0;background:#000b;display:none;z-index:10;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex}
@@ -112,6 +113,8 @@ body.w .wh{display:flex}
   <div class="trend" id="trend"><div class="msg">Načítám…</div></div>
   <div class="tabs" id="tabs"></div>
   <div id="list"><div class="msg">Načítám ceny…</div></div>
+  <div class="verf"><span id="verT">Grafář</span><button class="btn gh" id="verB">⟳ Zkontrolovat aktualizaci</button></div>
+  <p class="sub" id="verM"></p>
   <p class="sub">Data: CoinGecko, Twelve Data, kurzy ECB (Frankfurter), index strachu alternative.me.</p>
 </main>
 
@@ -126,15 +129,15 @@ body.w .wh{display:flex}
 </div></div>
 <div class="sheet" id="set"><div class="pane">
   <h2>Menu</h2>
-  <h3>Widget na plochu</h3>
-  <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button></div>
-  <p class="sub" id="apkL">Stáhni si <a href="https://github.com/Darkwest21/grafar/releases/latest/download/grafar.apk">aplikaci Grafář pro Android (APK)</a> a v ní klepni na „Přidat widget na plochu“.</p>
-  <p class="sub">Widget ukazuje prvních 8 položek (oblíbené mají přednost) ve zvolené měně.</p>
   <h3>Aktualizace</h3>
   <p class="sub" id="uInfo">Nové verze aplikace se stahují z GitHubu, bez účtu a bez serveru.</p>
   <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
   <div class="acts"><button class="btn gh" id="uChk">Zkontrolovat aktualizaci</button></div>
   <p class="sub" id="uMsg"></p>
+  <h3>Widget na plochu</h3>
+  <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button></div>
+  <p class="sub" id="apkL">Stáhni si <a href="https://github.com/Darkwest21/grafar/releases/latest/download/grafar.apk">aplikaci Grafář pro Android (APK)</a> a v ní klepni na „Přidat widget na plochu“.</p>
+  <p class="sub">Widget ukazuje prvních 8 položek (oblíbené mají přednost) ve zvolené měně.</p>
   <h3>Klíče a obnova</h3>
   <div class="fld"><label for="kTD">Twelve Data API klíč (akcie a ETF, zdarma na twelvedata.com)</label><input id="kTD" autocomplete="off"></div>
   <div class="fld"><label for="kCG">CoinGecko Demo klíč (nepovinné)</label><input id="kCG" autocomplete="off"></div>
@@ -249,6 +252,7 @@ async function checkUpdate(){const d=await j('https://api.github.com/repos/'+GH+
   S.upd={t:Date.now(),n:+((String(d.tag_name||'').match(/(\d+)\s*$/)||[])[1]||0),tag:d.tag_name||'',sz:a?.size||0,url:a?a.browser_download_url:'https://github.com/'+GH+'/releases/latest'};save('upd',S.upd);return S.upd}
 function renderUpd(){
   $('#uAuto').checked=!!S.uAuto;
+  $('#verT').textContent=APP?'Grafář verze '+curBuild():'Grafář (web)';
   $('#uInfo').textContent=APP?'Máš verzi '+curBuild()+'. Nové verze se stahují z GitHubu, bez účtu a bez serveru. Seznam a nastavení zůstanou.':'Vzhled a funkce webu se aktualizují samy. Aktualizace se týká jen aplikace pro Android.';
   $('#updBox').innerHTML=updNew()&&load('updSkip',0)!==S.upd.n?`<div class="upd"><b>Je k dispozici nová verze (${esc(S.upd.n)})</b>
     <p class="sub">Stáhne se z GitHubu${S.upd.sz?' (asi '+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':''}. Seznam a nastavení zůstanou.</p>
@@ -257,7 +261,7 @@ function renderUpd(){
 function doUpdate(){if(!S.upd)return;
   if(APP&&APP.installUpdate){APP.installUpdate(S.upd.url);updMsg('Stahuji novou verzi…')}
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
-function updMsg(t){['#uMsg','#upMsg2'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
+function updMsg(t){['#uMsg','#upMsg2','#verM'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;
 function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<20*3600000)return;checkUpdate().then(render).catch(()=>{})}
 
@@ -337,9 +341,10 @@ $('#favB').onclick=()=>{S.favOnly=!S.favOnly;render()};
 $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').value=S.rf;$('#set').classList.add('on')};
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
-$('#uChk').onclick=async()=>{updMsg('Kontroluji…');try{await checkUpdate();render();
+const chk=async()=>{updMsg('Kontroluji…');try{await checkUpdate();render();
   updMsg(!APP?'Poslední verze aplikace: '+S.upd.n+'. Web máš vždy nejnovější.':updNew()?'Je k dispozici nová verze '+S.upd.n+'.':'Máš nejnovější verzi.');
-  if(updNew())save('updSkip',0),render()}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
+  if(updNew()){save('updSkip',0);render();window.scrollTo(0,0)}}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
+$('#uChk').onclick=chk;$('#verB').onclick=chk;
 $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
