@@ -1,4 +1,4 @@
-# Trhy – první verze (návod)
+# Grafář – první verze (návod)
 
 ## Co umí
 - Seznam: krypto, akcie, ETF, kovy (zlato, stříbro), záložky podle typu.
