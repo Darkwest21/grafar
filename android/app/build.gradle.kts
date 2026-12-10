@@ -2,7 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
-val selfUpdate = !System.getenv("KEYSTORE_FILE").isNullOrBlank()
+val selfUpdate = System.getenv("SELF_UPDATE") == "1"
 val vc = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 android {
     namespace = "cz.grafar"
@@ -17,18 +17,11 @@ android {
     }
     signingConfigs {
         create("rel") {
-            val ks = System.getenv("KEYSTORE_FILE")
-            if (ks != null && ks.isNotBlank()) {
-                storeFile = file(ks)
-                storePassword = System.getenv("KEYSTORE_PASS")
-                keyAlias = System.getenv("KEY_ALIAS")
-                keyPassword = System.getenv("KEYSTORE_PASS")
-            } else {
-                storeFile = file("../grafar.jks")
-                storePassword = "grafar123"
-                keyAlias = "grafar"
-                keyPassword = "grafar123"
-            }
+            val ks = System.getenv("KEYSTORE_FILE") ?: error("Chybí KEYSTORE_FILE (podpisový klíč ze secrets)")
+            storeFile = file(ks)
+            storePassword = System.getenv("KEYSTORE_PASS")
+            keyAlias = System.getenv("KEY_ALIAS") ?: "grafar"
+            keyPassword = System.getenv("KEYSTORE_PASS")
         }
     }
     buildTypes {

@@ -22,21 +22,18 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets/www
           cp index.html manifest.json icon-192.png icon-512.png android/app/src/main/assets/www/
-      - name: Signing key from secrets (if set)
+      - name: Signing key from secrets
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/release.keystore
-            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> $GITHUB_ENV
-            echo "Podepisuji klicem ze secrets"
-          else
-            echo "Secret KEYSTORE_B64 chybi, podepisuji klicem z repozitare"
-          fi
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Chybí secret KEYSTORE_B64 (Settings → Secrets and variables → Actions)"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/release.keystore
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> $GITHUB_ENV
+          if [ -f .github/selfupdate-on ]; then echo "SELF_UPDATE=1" >> $GITHUB_ENV; fi
       - name: Build APK
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'receptar' }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'grafar' }}
         run: gradle -p android assembleRelease --stacktrace
       - run: cp android/app/build/outputs/apk/release/app-release.apk grafar.apk
       - uses: softprops/action-gh-release@v2
