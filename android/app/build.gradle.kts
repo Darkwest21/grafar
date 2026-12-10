@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
 }
+val selfUpdate = !System.getenv("KEYSTORE_FILE").isNullOrBlank()
 val vc = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 android {
     namespace = "cz.grafar"
@@ -12,6 +13,7 @@ android {
         targetSdk = 35
         versionCode = vc
         versionName = "1.0.$vc"
+        buildConfigField("boolean", "SELF_UPDATE", selfUpdate.toString())
     }
     signingConfigs {
         create("rel") {
@@ -34,6 +36,10 @@ android {
             isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("rel")
         }
+    }
+    buildFeatures { buildConfig = true }
+    if (selfUpdate) {
+        sourceSets.getByName("main").manifest.srcFile("src/main/AndroidManifest-selfupdate.xml")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
