@@ -46,9 +46,11 @@ object Data {
         val con = URL(url).openConnection() as HttpURLConnection
         con.connectTimeout = 10000
         con.readTimeout = 15000
-        con.setRequestProperty("User-Agent", "Grafar-Android")
+        con.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36")
         con.setRequestProperty("Accept", "application/json")
         try {
+            val code = con.responseCode
+            if (code !in 200..299) throw Exception("HTTP $code " + (URL(url).host))
             return con.inputStream.bufferedReader().use { it.readText() }
         } finally {
             con.disconnect()
@@ -58,7 +60,7 @@ object Data {
     private fun opt(o: JSONObject, k: String): String? =
         if (o.has(k) && !o.isNull(k)) o.optString(k).takeIf { it.isNotBlank() } else null
 
-    fun load(c: Context): Result {
+    fun load(c: Context, max: Int = 8): Result {
         val cfg = try {
             JSONObject(prefs(c).getString("config", null) ?: DEFAULT)
         } catch (e: Exception) {
@@ -70,7 +72,7 @@ object Data {
         val arr = cfg.optJSONArray("items") ?: JSONArray()
         val items = (0 until arr.length()).map { arr.getJSONObject(it) }
             .map { Item(it.optString("s", "?"), opt(it, "cg"), opt(it, "td"), opt(it, "yf")) }
-            .take(8)
+            .take(max)
         val errors = mutableListOf<String>()
 
         val usdRates = HashMap<String, Double>()
@@ -78,7 +80,10 @@ object Data {
         try {
             val r = JSONObject(get("https://api.frankfurter.dev/v1/latest?base=USD")).getJSONObject("rates")
             for (k in r.keys()) usdRates[k] = r.getDouble(k)
+            prefs(c).edit().putString("rates", r.toString()).apply()
         } catch (e: Exception) {
+            Log.add(c, "widget: kurzy chyba: " + e.message)
+            try { val r = JSONObject(prefs(c).getString("rates", "{}")!!); for (k in r.keys()) usdRates[k] = r.getDouble(k) } catch (e2: Exception) { }
             errors.add("kurz")
         }
         val rate = usdRates[cur] ?: Double.NaN
@@ -102,8 +107,23 @@ object Data {
                     quotes["cg:" + o.getString("id")] = Pair(o.getDouble("current_price"), ch)
                 }
             } catch (e: Exception) {
-                errors.add("krypto")
+                Log.add(c, "widget: CoinGecko chyba: " + e.message)
             }
+            // záloha: Yahoo (např. BTC-USD) pro krypto, které CoinGecko nevrátil
+            for (i in items.filter { it.cg != null && !quotes.containsKey("cg:" + it.cg) }) {
+                val ys = when (i.s.uppercase()) { "XAU" -> "GC=F"; "XAG" -> "SI=F"; else -> i.s.uppercase() + "-USD" }
+                try {
+                    val (code, body) = http("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(ys) + "?range=1d&interval=1d")
+                    if (code !in 200..299) throw Exception("HTTP $code")
+                    val m = JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0).getJSONObject("meta")
+                    val p = m.getDouble("regularMarketPrice")
+                    val pc = if (m.has("chartPreviousClose")) m.optDouble("chartPreviousClose") else m.optDouble("previousClose")
+                    quotes["cg:" + i.cg] = Pair(p, if (pc.isNaN() || pc == 0.0) null else (p / pc - 1) * 100)
+                } catch (e: Exception) {
+                    Log.add(c, "widget: Yahoo $ys chyba: " + e.message)
+                }
+            }
+            for (i in items.filter { it.cg != null && !quotes.containsKey("cg:" + it.cg) }) errors.add(i.s)
         }
         for (i in items.filter { it.cg == null && (it.td != null || it.yf != null) }) {
             val sym = i.yf ?: i.td!!.substringBefore(":")
@@ -117,10 +137,20 @@ object Data {
                 val pc = pcRaw * k
                 quotes["td:" + (i.td ?: i.yf)] = Pair(p, if (pc.isNaN() || pc == 0.0) null else (p / pc - 1) * 100)
             } catch (e: Exception) {
+                Log.add(c, "widget: Yahoo $sym chyba: " + e.message)
                 errors.add(i.s)
             }
         }
 
+        val cacheP = c.getSharedPreferences("grafar_cache", Context.MODE_PRIVATE)
+        for ((k, q) in quotes) cacheP.edit().putString(k, q.first.toString() + ";" + (q.second?.toString() ?: "")).apply()
+        for (i in items) {
+            val k = if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)
+            if (!quotes.containsKey(k)) cacheP.getString(k, null)?.split(";")?.let { x ->
+                x[0].toDoubleOrNull()?.let { quotes[k] = Pair(it, x.getOrNull(1)?.toDoubleOrNull()) }
+            }
+        }
+        if (errors.isNotEmpty()) Log.add(c, "widget: nenačteno: " + errors.joinToString(", "))
         val rows = items.map { i ->
             val q = quotes[if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)]
             Row(i.s, q?.first?.times(rate), q?.second)

@@ -18,11 +18,15 @@ class GrafarWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val a = intent.action
-        if (a == AppWidgetManager.ACTION_APPWIDGET_UPDATE || a == ACTION_REFRESH) {
+        if (a == AppWidgetManager.ACTION_APPWIDGET_UPDATE || a == AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED || a == ACTION_REFRESH) {
             val pending = goAsync()
+            val manual = a == ACTION_REFRESH
+            if (manual) busy(context.applicationContext)
             Thread {
                 try {
-                    update(context.applicationContext)
+                    val t0 = System.currentTimeMillis()
+                    Log.add(context, if (manual) "widget: obnova klepnutím" else "widget: automatická obnova")
+                    update(context.applicationContext, if (manual) t0 else 0L)
                 } finally {
                     pending.finish()
                 }
@@ -55,11 +59,34 @@ class GrafarWidget : AppWidgetProvider() {
             return (if (v >= 0) "+" else "") + String.format(Locale("cs", "CZ"), "%.2f %%", v)
         }
 
-        fun update(c: Context) {
+        /* okamžitá odezva po klepnutí: točící se kolečko a „Načítám…“ */
+        fun busy(c: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(c)
+                val ids = mgr.getAppWidgetIds(ComponentName(c, GrafarWidget::class.java))
+                val v = RemoteViews(c.packageName, R.layout.widget)
+                v.setTextViewText(R.id.refresh, "")
+                v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_busy)
+                v.setViewVisibility(R.id.busy, android.view.View.VISIBLE)
+                v.setTextViewText(R.id.info, "Načítám…")
+                mgr.partiallyUpdateAppWidget(ids, v)
+            } catch (e: Exception) { }
+        }
+
+        private fun rowsFor(mgr: AppWidgetManager, ids: IntArray): Int {
+            return try {
+                val o = mgr.getAppWidgetOptions(ids[0])
+                val h = maxOf(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0))
+                if (h <= 0) 8 else ((h - 56) / 26).coerceIn(2, 12)
+            } catch (e: Exception) { 8 }
+        }
+
+        fun update(c: Context, t0: Long = 0L) {
             val mgr = AppWidgetManager.getInstance(c)
             val ids = mgr.getAppWidgetIds(ComponentName(c, GrafarWidget::class.java))
             if (ids.isEmpty()) return
-            val res = try { Data.load(c) } catch (e: Exception) { Result("CZK", emptyList(), "chyba") }
+            val res = try { Data.load(c, rowsFor(mgr, ids)) } catch (e: Exception) { Log.add(c, "widget: chyba " + e); Result("CZK", emptyList(), "chyba") }
+            if (t0 > 0) { val d = 700 - (System.currentTimeMillis() - t0); if (d > 0) Thread.sleep(d) }
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.removeAllViews(R.id.rows)
             for (r in res.rows) {
@@ -80,7 +107,11 @@ class GrafarWidget : AppWidgetProvider() {
                 Intent(c, GrafarWidget::class.java).setAction(ACTION_REFRESH),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             v.setOnClickPendingIntent(R.id.refresh, refresh)
+            v.setTextViewText(R.id.refresh, "⟳")
+            v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn)
+            v.setViewVisibility(R.id.busy, android.view.View.GONE)
             mgr.updateAppWidget(ids, v)
+            Log.add(c, "widget: hotovo, " + res.rows.count { it.price != null } + "/" + res.rows.size + " cen" + (res.error?.let { ", chybí: $it" } ?: ""))
         }
     }
 }

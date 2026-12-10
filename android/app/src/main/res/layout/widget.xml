@@ -25,19 +25,36 @@
             android:layout_height="wrap_content"
             android:textColor="#8B949E"
             android:textSize="12sp" />
-        <TextView
-            android:id="@+id/refresh"
-            android:layout_width="36dp"
-            android:layout_height="32dp"
-            android:gravity="center"
-            android:text="⟳"
-            android:textColor="#F2B33D"
-            android:textSize="20sp" />
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp">
+            <TextView
+                android:id="@+id/refresh"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/widget_btn"
+                android:gravity="center"
+                android:text="⟳"
+                android:textColor="#111111"
+                android:textStyle="bold"
+                android:textSize="22sp" />
+            <ProgressBar
+                android:id="@+id/busy"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_gravity="center"
+                android:indeterminate="true"
+                android:indeterminateTint="#F2B33D"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
     <LinearLayout
         android:id="@+id/rows"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="vertical"
         android:paddingTop="4dp" />
 </LinearLayout>

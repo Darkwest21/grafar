@@ -26,6 +26,19 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface
+        fun nativeLog(): String = Log.get(this@MainActivity)
+
+        @JavascriptInterface
+        fun log(msg: String) = Log.add(this@MainActivity, "app: " + msg.take(250))
+
+        @JavascriptInterface
+        fun copy(text: String): Boolean = try {
+            val cm = getSystemService(android.content.ClipboardManager::class.java)
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Grafář – hlášení", text))
+            true
+        } catch (e: Exception) { false }
+
+        @JavascriptInterface
         fun sync(json: String) {
             if (Data.saveConfig(this@MainActivity, json)) GrafarWidget.refreshAsync(this@MainActivity)
         }

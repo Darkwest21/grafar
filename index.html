@@ -75,7 +75,8 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .sheet{position:fixed;inset:0;background:#000b;display:none;z-index:10;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex}
 .pane{background:#0c0d0f;border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:16px}
-.pane h2{margin:0 0 4px;font-size:22px}.pane h3{margin:18px 0 4px;font-size:17px}
+.pane h2{margin:0 0 4px;font-size:22px;display:flex;align-items:center;justify-content:space-between}
+#repB{color:#f2b33d}#repT{width:100%;height:52vh;background:#000;color:#cfd6dd;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;overflow:auto}.pane h3{margin:18px 0 4px;font-size:17px}
 .sub{color:var(--mut);font-size:13px}
 .fig{position:relative;height:250px;margin:12px 0}
 #det{position:fixed;inset:0;z-index:9;background:#000;display:none;overflow-y:auto}
@@ -163,7 +164,7 @@ body.w .wh{display:flex}
   <div class="acts"><button class="btn gh" data-close>Zavřít</button></div>
 </div></div>
 <div class="sheet" id="set"><div class="pane">
-  <h2>Menu</h2>
+  <h2>Menu <button class="ib" id="repB" aria-label="Nahlásit problém" title="Nahlásit problém"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></button></h2>
   <h3>Aktualizace</h3>
   <p class="sub" id="uInfo">Nové verze aplikace se stahují z GitHubu, bez účtu a bez serveru.</p>
   <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
@@ -180,6 +181,13 @@ body.w .wh{display:flex}
     <select id="rf"><option value="0">Vypnuto</option><option value="60">Každou minutu</option><option value="300">Každých 5 minut</option></select></div>
   <p class="sub">Zlato a stříbro bez placeného zdroje = tokeny PAXG a KAG, cenu kovu kopírují jen přibližně.</p>
   <div class="acts"><button class="btn" id="saveS">Uložit</button><button class="btn gh" data-close>Zavřít</button></div>
+</div></div>
+<div class="sheet" id="rep"><div class="pane">
+  <h2>Hlášení problému</h2>
+  <p class="sub">Poslední kroky a chyby aplikace i widgetu. Zkopíruj a pošli mi to. Neobsahuje žádné osobní údaje, jen verzi, sledované položky a chyby načítání.</p>
+  <textarea id="repT" readonly></textarea>
+  <div class="acts"><button class="btn" id="repC">Zkopírovat</button><button class="btn gh" id="repX">Vymazat záznam</button><button class="btn gh" data-close>Zavřít</button></div>
+  <p class="sub" id="repM"></p>
 </div></div>
 
 <script>
@@ -231,7 +239,11 @@ const pct=v=>v==null||isNaN(v)?'–':(v>=0?'+':'')+nf({maximumFractionDigits:Mat
 const cls=v=>v==null||isNaN(v)?'':v>=0?'up':'down';
 const conv=usd=>usd*(S.rates[S.cur]||NaN);
 
-async function j(u,o){const r=await fetch(u,o);if(!r.ok)throw new Error(r.status);return r.json()}
+const LOG=load('log',[]);function L(m){try{LOG.push(new Date().toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' '+String(m).slice(0,250));while(LOG.length>150)LOG.shift();save('log',LOG)}catch(e){}}
+const uShort=u=>{try{const x=new URL(u);return x.host+x.pathname.slice(0,60)}catch(e){return String(u).slice(0,80)}};
+window.addEventListener('error',e=>L('JS chyba: '+(e.message||'')+' @'+(e.lineno||'')));
+window.addEventListener('unhandledrejection',e=>L('chyba: '+String(e.reason&&e.reason.message||e.reason).slice(0,150)));
+async function j(u,o){let r;try{r=await fetch(u,o)}catch(e){L('síť: '+uShort(u)+' – '+(e.message||'bez spojení'));throw e}if(!r.ok){L('HTTP '+r.status+': '+uShort(u));throw new Error(r.status)}return r.json()}
 const cgBase='https://api.coingecko.com/api/v3';
 const cgQ=()=>S.kCG?'&x_cg_demo_api_key='+encodeURIComponent(S.kCG):'';
 
@@ -252,7 +264,7 @@ const pend={};let pid=0;
 window.grafarHttp=(id,st,body)=>{const p=pend[id];if(!p)return;delete pend[id];st>=200&&st<300?p.res(body):p.rej(new Error(st?'HTTP '+st:'bez spojení'))};
 const NAT=!!(APP&&APP.httpGet);
 const nget=u=>new Promise((res,rej)=>{const id=String(++pid);pend[id]={res,rej};APP.httpGet(id,u);setTimeout(()=>{if(pend[id]){delete pend[id];rej(new Error('vypršel čas'))}},20000)});
-const nj=async u=>JSON.parse(await nget(u));
+const nj=async u=>{try{return JSON.parse(await nget(u))}catch(e){L('nativně: '+uShort(u)+' – '+e.message);throw e}};
 const ySym=i=>i.yf||String(i.td||i.s).split(':')[0];
 const yUrl=(sym,range,iv)=>'https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range='+range+'&interval='+iv+'&includePrePost=false';
 const yK=c=>c==='USD'||!c?1:(c==='GBp'||c==='GBX')?1/100/(S.rates.GBP||NaN):1/(S.rates[c]||NaN);
@@ -322,8 +334,8 @@ function render(){
   renderUpd();syncApp();
 }
 let busy=false;
-async function refresh(){if(busy)return;busy=true;$('#rfB')?.classList.add('spin');S.err=[];
-  try{await rates();await Promise.all([crypto(),stocks(),W?null:market()]);S.last=Date.now();save('quotes',S.q)}finally{busy=false;$('#rfB')?.classList.remove('spin')}
+async function refresh(){if(busy)return;busy=true;$('#rfB')?.classList.add('spin');S.err=[];L('obnova cen');
+  try{await rates();await Promise.all([crypto(),stocks(),W?null:market()]);S.last=Date.now();save('quotes',S.q);if(S.err.length)L('nenačteno: '+S.err.join(', '))}finally{busy=false;$('#rfB')?.classList.remove('spin')}
   render();$('#lastU').textContent='Aktualizováno '+new Date(S.last).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 
 /* native app bridge + updates (stejně jako v Receptáři: GitHub Releases) */
@@ -343,10 +355,10 @@ function renderUpd(){
   const g=$('#uGo');if(g){g.hidden=!nw;g.disabled=false;g.textContent='Stáhnout a aktualizovat na verzi '+(S.upd?.n||'')+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'')}
   $('#updBox').innerHTML=nw&&load('updSkip',0)!==S.upd.n?`<div class="updS"><span>Nová verze ${esc(S.upd.n)}</span><button class="btn" data-upgo>Aktualizovat</button><button class="btn gh" data-upskip aria-label="Skrýt">✕</button></div>`:'';
 }
-function doUpdate(){if(!S.upd)return;
+function doUpdate(){if(!S.upd)return;L('aktualizace na '+S.upd.n);
   if(APP&&APP.installUpdate){updMsg('Stahuji novou verzi…');APP.installUpdate(S.upd.url)}
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
-function updMsg(t){['#uMsg','#verM'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
+function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);['#uMsg','#verM'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;
 function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<20*3600000)return;checkUpdate().then(render).catch(()=>{})}
 
@@ -385,7 +397,7 @@ async function hist(i){
   if(!d.values)throw new Error(d.message||'chyba');
   return {pts:d.values.map(v=>({t:new Date(v.datetime.replace(' ','T')).getTime(),o:+v.open,h:+v.high,l:+v.low,c:+v.close,v:+v.volume})).reverse(),ohlc:true,vol:true,iv:null,src:'Twelve Data'};
 }
-function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;ivSel=null;renderDet();$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart()}
+function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;L('detail '+cur.s);ivSel=null;renderDet();$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart()}
 function closeDet(){$('#det').classList.remove('on','fs');document.body.style.overflow=''}
 window.grafarBack=()=>{const d=$('#det');
   if(d.classList.contains('fs')){d.classList.remove('fs');setTimeout(()=>draw(),50);return true}
@@ -520,12 +532,22 @@ $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const chk=async()=>{updMsg('Kontroluji…');try{await checkUpdate();render();
   updMsg(!APP?'Poslední verze aplikace: '+S.upd.n+'. Web máš vždy nejnovější.':updNew()?'Je k dispozici nová verze '+S.upd.n+'.':'Máš nejnovější verzi.');
   if(updNew()){save('updSkip',0);render()}}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
+function repText(){let nat='';try{nat=APP&&APP.nativeLog?APP.nativeLog():''}catch(e){}
+  return ['Grafář – hlášení problému','Verze: '+(APP?curBuild():'web')+(window.GRAFAR_CH==='test'?' (test)':''),'Čas: '+new Date().toLocaleString('cs-CZ'),'Zařízení: '+navigator.userAgent,
+    'Měna: '+S.cur+' · položek: '+S.items.length+' · obnova: '+S.rf+' s','Položky: '+S.items.map(i=>i.s+(i.cg?'(cg:'+i.cg+')':i.yf?'(yf:'+i.yf+')':i.td?'(td:'+i.td+')':'')).join(', '),
+    'Poslední chyby: '+(S.err.join(', ')||'žádné'),'','— Aplikace —',...LOG.slice(-80),'',APP?'— Widget a nativní část —':'',nat].join('\n')}
+$('#repB').onclick=()=>{$('#set').classList.remove('on');$('#repT').value=repText();$('#repM').textContent='';$('#rep').classList.add('on')};
+$('#repC').onclick=async()=>{const t=$('#repT').value;let ok=false;try{if(APP&&APP.copy)ok=APP.copy(t)}catch(e){}
+  if(!ok)try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
+  if(!ok)try{const a=$('#repT');a.select();ok=document.execCommand('copy')}catch(e){}
+  $('#repM').textContent=ok?'Zkopírováno. Vlož to do zprávy.':'Kopírování se nepovedlo, označ text ručně.'};
+$('#repX').onclick=()=>{LOG.length=0;save('log',LOG);$('#repT').value=repText();$('#repM').textContent='Záznam aplikace vymazán.'};
 $('#uChk').onclick=chk;$('#verB').onclick=chk;
 $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 if(!APP&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-render();refresh();timer();autoUpd();
+L('spuštění, verze '+(APP?curBuild():'web'));render();refresh();timer();autoUpd();
 }
 </script>
 </body>
