@@ -1,6 +1,8 @@
 package cz.grafar
 
 import android.app.Activity
+import android.app.DownloadManager
+import android.os.Environment
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
@@ -39,7 +41,7 @@ class MainActivity : Activity() {
             if (!url.startsWith("https://github.com/Darkwest21/grafar/")) return
             runOnUiThread {
                 if (!BuildConfig.SELF_UPDATE) {
-                    try {
+                    if (!dmDownload(url)) try {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         jsMsg("Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat. Seznam a nastavení zůstanou.")
                     } catch (e: Exception) { jsMsg("Nepodařilo se otevřít prohlížeč.") }
@@ -84,8 +86,73 @@ class MainActivity : Activity() {
         }
     }
 
+    /* Aktualizace bez oprávnění instalovat: stáhne systémový DownloadManager do Stažených,
+       instalaci spustí uživatel klepnutím na oznámení o stažení (instaluje systém, ne Grafář).
+       Nová verze při prvním spuštění stažený soubor sama smaže (je to její vlastní stažení). */
+    private fun myVersion(): Long = try {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
+    } catch (e: Exception) { 0L }
+
+    private fun dmDownload(url: String): Boolean {
+        return try {
+            val dm = getSystemService(DownloadManager::class.java) ?: return false
+            val pr = getSharedPreferences("upd", MODE_PRIVATE)
+            val old = pr.getLong("id", -1L)
+            if (old >= 0) try { dm.remove(old) } catch (e: Exception) { }
+            val target = Regex("apk-(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull() ?: (myVersion() + 1)
+            val req = DownloadManager.Request(Uri.parse(url))
+                .setTitle("Grafář – aktualizace (verze $target)")
+                .setDescription("Klepni a dej Instalovat / Aktualizovat")
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "grafar-$target.apk")
+            val id = dm.enqueue(req)
+            pr.edit().putLong("id", id).putLong("target", target).apply()
+            jsMsg("Stahuji novou verzi…")
+            Thread { watch(dm, id) }.start()
+            true
+        } catch (e: Exception) { false }
+    }
+
+    private fun watch(dm: DownloadManager, id: Long) {
+        val q = DownloadManager.Query().setFilterById(id)
+        for (i in 0 until 600) {
+            try {
+                dm.query(q)?.use { c ->
+                    if (!c.moveToFirst()) { jsMsg("Stahování bylo zrušeno."); return }
+                    val st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                    val done = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                    val tot = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                    when (st) {
+                        DownloadManager.STATUS_SUCCESSFUL -> {
+                            jsMsg("Staženo. Klepni nahoře na oznámení „Grafář – aktualizace“ a dej Aktualizovat. Soubor se po instalaci sám smaže.")
+                            return
+                        }
+                        DownloadManager.STATUS_FAILED -> { jsMsg("Stažení se nepovedlo. Zkus to znovu."); return }
+                        else -> if (tot > 0) jsMsg("Stahuji novou verzi… " + (done * 100 / tot) + " %")
+                    }
+                }
+            } catch (e: Exception) { }
+            Thread.sleep(500)
+        }
+    }
+
+    private fun cleanupUpdate() {
+        try {
+            val pr = getSharedPreferences("upd", MODE_PRIVATE)
+            val id = pr.getLong("id", -1L)
+            if (id < 0) return
+            if (myVersion() >= pr.getLong("target", Long.MAX_VALUE)) {
+                getSystemService(DownloadManager::class.java)?.remove(id)
+                pr.edit().clear().apply()
+            }
+        } catch (e: Exception) { }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        cleanupUpdate()
         @Suppress("DEPRECATION")
         window.statusBarColor = 0xFF000000.toInt()
         @Suppress("DEPRECATION")
