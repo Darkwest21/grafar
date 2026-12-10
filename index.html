@@ -327,12 +327,15 @@ async function hist(i){
     const now=Math.floor(Date.now()/1000),p1=rng==='MAX'?0:now-span();
     try{const d=await nj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ys)+'?period1='+p1+'&period2='+now+'&interval='+iv+'&includePrePost=false');
       const r=d.chart.result[0],k=yK(r.meta.currency),q=r.indicators.quote[0]||{},ts=r.timestamp||[];
-      const out=ts.map((t,x)=>({t:t*1000,o:q.open?.[x]*k,h:q.high?.[x]*k,l:q.low?.[x]*k,c:q.close?.[x]*k,v:q.volume?.[x]})).filter(x=>x.c!=null&&!isNaN(x.c));
+      const out=ts.map((t,x)=>({t:t*1000,o:q.open?.[x]*k,h:q.high?.[x]*k,l:q.low?.[x]*k,c:q.close?.[x]*k,v:q.volume?.[x]})).filter(x=>x.c>0&&isFinite(x.c));
+      const md=[...out.map(x=>x.c)].sort((a,b)=>a-b)[out.length>>1]||0;
+      const out2=out.filter(x=>x.c>md*0.5&&x.c<md*2).map(x=>{const o=x.o>0?x.o:x.c;return {...x,o,h:Math.max(x.h>0?x.h:x.c,o,x.c),l:Math.min(x.l>0?x.l:x.c,o,x.c)}});
+      out.length=0;out.push(...out2);
       if(out.length>1)return {pts:out,ohlc:true,vol:out.some(x=>x.v>0),iv,src:'Yahoo Finance'+(i.t==='metal'?' (futures '+ys+')':'')}}
     catch(e){if(!i.cg)throw e}}
   if(i.cg){const days=rng==='MAX'?'max':Math.max(1,Math.ceil(span()/86400));
     const d=await j(`${cgBase}/coins/${encodeURIComponent(i.cg)}/market_chart?vs_currency=usd&days=${days}${cgQ()}`);
-    let out=d.prices.map(([t,p],x)=>({t,c:p,v:d.total_volumes?.[x]?.[1]}));if(rng==='1H')out=out.filter(x=>x.t>=Date.now()-3600e3);
+    let out=d.prices.map(([t,p],x)=>({t,c:p,v:d.total_volumes?.[x]?.[1]})).filter(x=>x.c>0);if(rng==='1H')out=out.filter(x=>x.t>=Date.now()-3600e3);
     return {pts:out,ohlc:false,vol:true,iv:null,src:'CoinGecko'}}
   if(!S.kTD)throw new Error('klic');
   const n=Math.min(5000,Math.max(30,Math.round(span()/86400*252/365)||5000));
