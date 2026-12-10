@@ -1,9 +1,7 @@
 name: Grafář test (Capacitor, jako Receptář)
 on:
+  # jen ručně: Play Protect test-2 zablokoval, automaticky se nevydává
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['index.html', 'native-cap/**', '.github/workflows/capacitor-test.yml']
 permissions:
   contents: write
 jobs:

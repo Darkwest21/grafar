@@ -70,6 +70,8 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .msg{padding:14px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);margin:12px 0;font-size:14px}
 .verf{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 2px 4px;color:var(--mut);font-size:14px}
 .upd{background:#1d2a1f;border:1px solid #2e5a3a;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.updS{display:flex;align-items:center;gap:8px;background:#1d2a1f;border:1px solid #2e5a3a;border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:8px;font-size:14px}.updS span{flex:1}.updS .btn{padding:6px 12px;min-height:0;font-size:14px}
+#menuB{position:relative}#menuB.dot::after{content:"";position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;background:#2fbf71}
 .sheet{position:fixed;inset:0;background:#000b;display:none;z-index:10;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex}
 .pane{background:#0c0d0f;border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:16px}
@@ -165,7 +167,7 @@ body.w .wh{display:flex}
   <h3>Aktualizace</h3>
   <p class="sub" id="uInfo">Nové verze aplikace se stahují z GitHubu, bez účtu a bez serveru.</p>
   <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
-  <div class="acts"><button class="btn gh" id="uChk">Zkontrolovat aktualizaci</button></div>
+  <div class="acts"><button class="btn" id="uGo" data-upgo hidden>Stáhnout a aktualizovat</button><button class="btn gh" id="uChk">Zkontrolovat aktualizaci</button></div>
   <p class="sub" id="uMsg"></p>
   <h3>Widget na plochu</h3>
   <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button></div>
@@ -337,14 +339,14 @@ function renderUpd(){
   $('#uAuto').checked=!!S.uAuto;
   $('#verT').textContent=APP?(window.GRAFAR_CH==='test'?'Grafář test, verze ':'Grafář verze ')+curBuild():'Grafář (web)';
   $('#uInfo').textContent=APP?'Máš verzi '+curBuild()+'. Nové verze se stahují z GitHubu, bez účtu a bez serveru. Seznam a nastavení zůstanou.':'Vzhled a funkce webu se aktualizují samy. Aktualizace se týká jen aplikace pro Android.';
-  $('#updBox').innerHTML=updNew()&&load('updSkip',0)!==S.upd.n?`<div class="upd"><b>Je k dispozici nová verze (${esc(S.upd.n)})</b>
-    <p class="sub">Stáhne se z GitHubu${S.upd.sz?' (asi '+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':''}. Seznam a nastavení zůstanou.</p>
-    <div class="acts"><button class="btn" data-upgo>Stáhnout a aktualizovat</button><button class="btn gh" data-upskip>Později</button></div><p class="sub" id="upMsg2"></p></div>`:'';
+  const nw=updNew();$('#menuB').classList.toggle('dot',nw);
+  const g=$('#uGo');if(g){g.hidden=!nw;g.disabled=false;g.textContent='Stáhnout a aktualizovat na verzi '+(S.upd?.n||'')+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'')}
+  $('#updBox').innerHTML=nw&&load('updSkip',0)!==S.upd.n?`<div class="updS"><span>Nová verze ${esc(S.upd.n)}</span><button class="btn" data-upgo>Aktualizovat</button><button class="btn gh" data-upskip aria-label="Skrýt">✕</button></div>`:'';
 }
 function doUpdate(){if(!S.upd)return;
   if(APP&&APP.installUpdate){updMsg('Stahuji novou verzi…');APP.installUpdate(S.upd.url)}
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
-function updMsg(t){['#uMsg','#upMsg2','#verM'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
+function updMsg(t){['#uMsg','#verM'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;
 function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<20*3600000)return;checkUpdate().then(render).catch(()=>{})}
 
@@ -502,7 +504,7 @@ document.addEventListener('click',e=>{const t=e.target;
     if(S.items.some(i=>i.id===id))openDet(id);else{addItem({t:'crypto',s:String(x.s).toUpperCase(),n:x.n,cg:x.id})}}
   else if(t.closest('.cd')&&!W)openDet(t.closest('.cd').dataset.id);
   else if(t.dataset.close!==undefined||t.classList.contains('sheet'))t.closest('.sheet').classList.remove('on');
-  else if(t.dataset.upgo!==undefined){t.disabled=true;doUpdate()}
+  else if(t.dataset.upgo!==undefined){if(!$('#set').classList.contains('on'))$('#menuB').click();const g=$('#uGo');if(g)g.disabled=true;doUpdate()}
   else if(t.dataset.upskip!==undefined){save('updSkip',S.upd.n);render()}
 });
 $('#rfB').onclick=()=>refresh();
@@ -517,7 +519,7 @@ $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const chk=async()=>{updMsg('Kontroluji…');try{await checkUpdate();render();
   updMsg(!APP?'Poslední verze aplikace: '+S.upd.n+'. Web máš vždy nejnovější.':updNew()?'Je k dispozici nová verze '+S.upd.n+'.':'Máš nejnovější verzi.');
-  if(updNew()){save('updSkip',0);render();window.scrollTo(0,0)}}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
+  if(updNew()){save('updSkip',0);render()}}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
 $('#uChk').onclick=chk;$('#verB').onclick=chk;
 $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
