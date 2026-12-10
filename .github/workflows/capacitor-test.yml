@@ -1,0 +1,90 @@
+name: Grafář test (Capacitor, jako Receptář)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'native-cap/**', '.github/workflows/capacitor-test.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Prepare app
+        run: |
+          mkdir www
+          cp index.html manifest.json icon-192.png icon-512.png www/
+          sed -i "s|__GRAFAR_BUILD__|${{ github.run_number }}|; s|__GRAFAR_CH__|test|" www/index.html
+          grep -o "GRAFAR_BUILD='[^']*'" www/index.html
+          npm init -y
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/app@7 @capacitor/filesystem@7
+          npm i @capawesome-team/capacitor-file-opener@7
+          npx cap init "Grafář test" cz.darkwest.grafar.test --web-dir www
+          npx cap add android
+      - name: Permissions, widget, native code
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application#' "$M"
+          mkdir -p android/app/src/main/res/xml
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<paths xmlns:android="http://schemas.android.com/apk/res/android">' '  <external-path name="my_images" path="." />' '  <files-path name="files" path="." />' '  <cache-path name="cache" path="." />' '  <external-files-path name="external-files" path="." />' '  <external-cache-path name="external-cache" path="." />' '</paths>' > android/app/src/main/res/xml/file_paths.xml
+          D=android/app/src/main/java/cz/darkwest/grafar/test
+          mkdir -p $D
+          cp native-cap/*.java $D/
+          sed -i 's/^package cz\.darkwest\.grafar;/package cz.darkwest.grafar.test;/; s/cz\.darkwest\.grafar\.REFRESH/cz.darkwest.grafar.test.REFRESH/' $D/*.java
+          cp -r native-cap/res/. android/app/src/main/res/
+          sed -i 's#</application>#    <receiver android:name=".GrafarWidget" android:exported="true" android:label="Grafář test">\n            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>\n            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info"/>\n        </receiver>\n    </application>#' "$M"
+          cat "$M"
+          ls $D
+      - name: App icon
+        run: |
+          python3 -m pip install --break-system-packages pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os, glob
+          res = "android/app/src/main/res"
+          src = Image.open("icon-512.png").convert("RGBA")
+          for d in glob.glob(f"{res}/mipmap-anydpi-v26"):
+              import shutil; shutil.rmtree(d)
+          for d, l in {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}.items():
+              p = f"{res}/mipmap-{d}"
+              os.makedirs(p, exist_ok=True)
+              for n in ["ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"]:
+                  src.resize((l, l), Image.LANCZOS).save(f"{p}/{n}")
+          PY
+      - name: Sync
+        run: npx cap sync android
+      - name: Signing key from secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "::error::Chybí secret KEYSTORE_B64"; exit 1; fi
+          echo "$KEYSTORE_B64" | base64 -d > $RUNNER_TEMP/grafar.keystore
+      - name: Version number
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"test-${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
+      - name: Build APK
+        working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'grafar' }}
+        run: |
+          ./gradlew assembleDebug \
+            -Pandroid.injected.signing.store.file=$RUNNER_TEMP/grafar.keystore \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASS"
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk grafar-test.apk
+          gh release create "test-${{ github.run_number }}" grafar-test.apk --prerelease --latest=false --title "Grafář TEST ${{ github.run_number }} (postavený jako Receptář)" --notes "Testovací aplikace Grafář test. Postavená stejně jako Receptář (Capacitor, debug build, podpis v1+v2, aktualizace v apce). Zda ji Play Protect pustí, není ověřené."

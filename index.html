@@ -181,6 +181,30 @@ body.w .wh{display:flex}
 </div></div>
 
 <script>
+/* Capacitor (testovací Grafář postavený jako Receptář): stejné rozhraní jako window.GrafarApp */
+window.GRAFAR_BUILD='__GRAFAR_BUILD__';window.GRAFAR_CH='__GRAFAR_CH__';
+(function(){const C=window.Capacitor;if(!C||!C.isNativePlatform||!C.isNativePlatform()||window.GrafarApp)return;
+  const P=C.Plugins||{},G=P.Grafar,FS=P.Filesystem,FO=P.FileOpener,A=P.App;const msg=t=>{try{window.grafarUpd&&window.grafarUpd(t)}catch(e){}};
+  const F='grafar-update.apk';
+  try{FS&&FS.deleteFile({path:F,directory:'CACHE'}).catch(()=>{})}catch(e){}
+  window.GrafarApp={
+    sync:j=>{try{G.sync({json:j})}catch(e){}},
+    pinWidget:()=>{try{G.pinWidget()}catch(e){}},
+    versionCode:()=>+window.GRAFAR_BUILD||0,
+    httpGet:(id,url)=>{G.httpGet({url}).then(r=>window.grafarHttp(id,r.status,r.body)).catch(()=>window.grafarHttp(id,0,''))},
+    installUpdate:async url=>{
+      if(!(FS&&FS.downloadFile&&FO&&C.isPluginAvailable&&C.isPluginAvailable('FileOpener'))){window.open(url,'_system');msg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.');return}
+      let h=null;try{h=await FS.addListener('progress',e=>{if(e&&e.contentLength)msg('Stahuji novou verzi… '+Math.round(e.bytes/e.contentLength*100)+' %')})}catch(e){}
+      try{const r=await FS.downloadFile({url,path:F,directory:'CACHE',progress:true,recursive:true});
+        let u=r&&r.path;if(u&&!/^file:/.test(u))u='file://'+u;msg('Otevírám instalaci… Potvrď Aktualizovat.');
+        await FO.openFile({path:u,mimeType:'application/vnd.android.package-archive'});msg('Potvrď v okně Androidu Aktualizovat. Seznam zůstane.')}
+      catch(e){msg('Instalace se nepovedla ('+String(e&&e.message||e).slice(0,80)+').')}
+      finally{try{h&&h.remove()}catch(e){}}}
+  };
+  try{A&&A.addListener('backButton',()=>{if(!(window.grafarBack&&window.grafarBack()))A.exitApp()})}catch(e){}
+})();
+</script>
+<script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -306,12 +330,12 @@ function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({cur:S.cur,kTD:S.k
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
-async function checkUpdate(){const d=await j('https://api.github.com/repos/'+GH+'/releases/latest',{headers:{Accept:'application/vnd.github+json'}});
+async function checkUpdate(){const H={headers:{Accept:'application/vnd.github+json'}};const d=window.GRAFAR_CH==='test'?((await j('https://api.github.com/repos/'+GH+'/releases?per_page=30',H)).find(r=>/^test-\d+$/.test(r.tag_name||''))||{}):await j('https://api.github.com/repos/'+GH+'/releases/latest',H);
   const a=(d.assets||[]).find(x=>/\.apk$/i.test(x.name||''));
   S.upd={t:Date.now(),n:+((String(d.tag_name||'').match(/(\d+)\s*$/)||[])[1]||0),tag:d.tag_name||'',sz:a?.size||0,url:a?a.browser_download_url:'https://github.com/'+GH+'/releases/latest'};save('upd',S.upd);return S.upd}
 function renderUpd(){
   $('#uAuto').checked=!!S.uAuto;
-  $('#verT').textContent=APP?'Grafář verze '+curBuild():'Grafář (web)';
+  $('#verT').textContent=APP?(window.GRAFAR_CH==='test'?'Grafář test, verze ':'Grafář verze ')+curBuild():'Grafář (web)';
   $('#uInfo').textContent=APP?'Máš verzi '+curBuild()+'. Nové verze se stahují z GitHubu, bez účtu a bez serveru. Seznam a nastavení zůstanou.':'Vzhled a funkce webu se aktualizují samy. Aktualizace se týká jen aplikace pro Android.';
   $('#updBox').innerHTML=updNew()&&load('updSkip',0)!==S.upd.n?`<div class="upd"><b>Je k dispozici nová verze (${esc(S.upd.n)})</b>
     <p class="sub">Stáhne se z GitHubu${S.upd.sz?' (asi '+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':''}. Seznam a nastavení zůstanou.</p>
