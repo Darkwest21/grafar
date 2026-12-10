@@ -77,7 +77,7 @@ class GrafarWidget : AppWidgetProvider() {
             return try {
                 val o = mgr.getAppWidgetOptions(ids[0])
                 val h = maxOf(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0))
-                if (h <= 0) 8 else ((h - 56) / 26).coerceIn(2, 12)
+                if (h <= 0) 8 else ((h - 56) / 38).coerceIn(2, 12)
             } catch (e: Exception) { 8 }
         }
 
@@ -92,6 +92,15 @@ class GrafarWidget : AppWidgetProvider() {
             for (r in res.rows) {
                 val row = RemoteViews(c.packageName, R.layout.widget_row)
                 row.setTextViewText(R.id.sym, r.s)
+                row.setTextViewText(R.id.name, r.name ?: "")
+                row.setViewVisibility(R.id.name, if (r.name.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
+                if (r.logo != null) {
+                    row.setImageViewBitmap(R.id.logo, r.logo)
+                    row.setViewVisibility(R.id.logo, android.view.View.VISIBLE)
+                    row.setViewVisibility(R.id.badge, android.view.View.GONE)
+                } else {
+                    row.setTextViewText(R.id.badge, r.badge)
+                }
                 row.setTextViewText(R.id.price, fmt(r.price, res.cur))
                 row.setTextViewText(R.id.chg, pct(r.change))
                 row.setTextColor(R.id.chg, if ((r.change ?: 0.0) >= 0) Color.parseColor("#2FBF71") else Color.parseColor("#F0504A"))
@@ -100,9 +109,7 @@ class GrafarWidget : AppWidgetProvider() {
             val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
             v.setTextViewText(R.id.info, (if (res.error != null) "⚠ " else "") + time + " · " + res.cur)
 
-            val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            v.setOnClickPendingIntent(R.id.root, open)
+            // klepnutí na widget aplikaci neotevírá (uživatel se uklikával); funguje jen tlačítko ⟳
             val refresh = PendingIntent.getBroadcast(c, 1,
                 Intent(c, GrafarWidget::class.java).setAction(ACTION_REFRESH),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

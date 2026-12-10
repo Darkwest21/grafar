@@ -7,8 +7,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-data class Item(val s: String, val cg: String?, val td: String?, val yf: String?)
-data class Row(val s: String, val price: Double?, val change: Double?)
+data class Item(val s: String, val cg: String?, val td: String?, val yf: String?, val n: String?, val t: String?, val img: String?, val img2: String?)
+data class Row(val s: String, val price: Double?, val change: Double?, val name: String? = null, val logo: android.graphics.Bitmap? = null, val badge: String = "")
 data class Result(val cur: String, val rows: List<Row>, val error: String?)
 
 object Data {
@@ -71,7 +71,7 @@ object Data {
         val kCG = cfg.optString("kCG", "")
         val arr = cfg.optJSONArray("items") ?: JSONArray()
         val items = (0 until arr.length()).map { arr.getJSONObject(it) }
-            .map { Item(it.optString("s", "?"), opt(it, "cg"), opt(it, "td"), opt(it, "yf")) }
+            .map { Item(it.optString("s", "?"), opt(it, "cg"), opt(it, "td"), opt(it, "yf"), opt(it, "n"), opt(it, "t"), opt(it, "img"), opt(it, "img2")) }
             .take(max)
         val errors = mutableListOf<String>()
 
@@ -153,7 +153,8 @@ object Data {
         if (errors.isNotEmpty()) Log.add(c, "widget: nenačteno: " + errors.joinToString(", "))
         val rows = items.map { i ->
             val q = quotes[if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)]
-            Row(i.s, q?.first?.times(rate), q?.second)
+            val badge = when (i.s.uppercase()) { "XAU" -> "Au"; "XAG" -> "Ag"; else -> i.s.take(4) }
+            Row(i.s, q?.first?.times(rate), q?.second, i.n, if (i.t == "metal") null else Logos.get(c, i.img, i.img2), badge)
         }
         return Result(cur, rows, if (errors.isEmpty()) null else errors.joinToString(", "))
     }

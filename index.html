@@ -340,7 +340,7 @@ async function refresh(){if(busy)return;busy=true;$('#rfB')?.classList.add('spin
 
 /* native app bridge + updates (stejně jako v Receptáři: GitHub Releases) */
 if(APP){$('#appW').hidden=false;$('#apkL').hidden=true;$('#pinW').onclick=()=>APP.pinWidget()}
-function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:order().map(i=>({s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null}))}))}catch(e){}}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:order().map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?'https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png':null,img2:st?'https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png':null}})}))}catch(e){}}
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
