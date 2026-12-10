@@ -122,6 +122,9 @@ class MainActivity : Activity() {
             insets
         }
         setContentView(root)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { doBack() }
+        }
         if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(START_URL)
     }
 
@@ -140,9 +143,17 @@ class MainActivity : Activity() {
         web.saveState(outState)
     }
 
+    private fun doBack() {
+        web.evaluateJavascript("window.grafarBack?grafarBack():false") { r ->
+            if (r != "true") {
+                if (web.canGoBack()) web.goBack() else finish()
+            }
+        }
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
-        if (web.canGoBack()) web.goBack() else super.onBackPressed()
+        doBack()
     }
 
     companion object {

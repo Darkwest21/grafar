@@ -232,9 +232,11 @@ function yParse(d){const r=d.chart&&d.chart.result&&d.chart.result[0];if(!r)thro
   const k=yK(r.meta.currency),ts=r.timestamp||[],cl=(r.indicators.quote[0]||{}).close||[];
   return {m:r.meta,k,pts:ts.map((t,x)=>[t*1000,cl[x]==null?null:cl[x]*k]).filter(x=>x[1]!=null)}}
 async function stocks(){
-  if(NAT){await Promise.all(S.items.filter(i=>i.td||i.yf).map(async i=>{try{const y=yParse(await nj(yUrl(ySym(i),'1d','5m')));const m=y.m;
+  if(NAT){await Promise.all(S.items.filter(i=>i.td||i.yf).map(async i=>{try{const [y,w]=await Promise.all([nj(yUrl(ySym(i),'1d','5m')).then(yParse),nj(yUrl(ySym(i),'1mo','1d')).then(yParse).catch(()=>null)]);const m=y.m;
       const p=m.regularMarketPrice*y.k,pc=(m.chartPreviousClose??m.previousClose)*y.k;
-      S.q[qKey(i)]={p,c:pc?(p/pc-1)*100:null,vol:m.regularMarketVolume?m.regularMarketVolume*p:null,sp:y.pts.length>1?y.pts.map(x=>x[1]):null,ts:Date.now()}}
+      const pp=y.pts.filter(x=>x[1]>0),lt=pp.length?pp[pp.length-1][0]:0,h=pp.filter(x=>x[0]<=lt-3600e3).pop();
+      const wk=w?w.pts.filter(x=>x[1]>0&&x[0]<=Date.now()-7*86400e3).pop():null;
+      S.q[qKey(i)]={p,c:pc?(p/pc-1)*100:null,h1:h?(p/h[1]-1)*100:null,d7:wk?(p/wk[1]-1)*100:null,vol:m.regularMarketVolume?m.regularMarketVolume*p:null,sp:pp.length>1?pp.map(x=>x[1]):null,ts:Date.now()}}
     catch(e){S.err.push(i.s+' ('+e.message+')')}}));return}
   const sy=[...new Set(S.items.filter(i=>i.td).map(i=>i.td))];if(!sy.length)return;
   if(!S.kTD){S.err.push('akcie a ETF ve webové verzi potřebují Twelve Data klíč (☰ Menu), v aplikaci ne');return}
@@ -352,9 +354,14 @@ async function hist(i){
   if(!d.values)throw new Error(d.message||'chyba');
   return {pts:d.values.map(v=>({t:new Date(v.datetime.replace(' ','T')).getTime(),o:+v.open,h:+v.high,l:+v.low,c:+v.close,v:+v.volume})).reverse(),ohlc:true,vol:true,iv:null,src:'Twelve Data'};
 }
-function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;if(!$('#det').classList.contains('on'))try{history.pushState({det:1},'')}catch(e){}ivSel=null;renderDet();$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart()}
-function closeDet(pop){$('#det').classList.remove('on','fs');document.body.style.overflow='';if(!pop&&history.state&&history.state.det)try{history.back()}catch(e){}}
-window.addEventListener('popstate',()=>{if($('#det').classList.contains('on'))closeDet(true)});
+function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;ivSel=null;renderDet();$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart()}
+function closeDet(){$('#det').classList.remove('on','fs');document.body.style.overflow=''}
+window.grafarBack=()=>{const d=$('#det');
+  if(d.classList.contains('fs')){d.classList.remove('fs');setTimeout(()=>draw(),50);return true}
+  if(d.classList.contains('on')){closeDet();return true}
+  const sh=document.querySelector('.sheet.on');if(sh){sh.classList.remove('on');return true}
+  if(S.favOnly){S.favOnly=false;render();return true}
+  return false};
 function renderDet(){const q=qOf(cur)||{};
   const lg=logo(cur,q);
   const ch=[[q.h1,'1H'],[q.c,'1D'],[q.d7,'7D']].filter(x=>x[0]!=null&&!isNaN(x[0])).map(([v,l])=>`<span class="${cls(v)}">${pct(v)}</span><span>${l}</span>`).join('');
