@@ -20,6 +20,8 @@ jobs:
           java-version: 21
       - name: Prepare app
         run: |
+          # android/ v repu je hlavní (Kotlin) aplikace; tady ji v kopii na runneru odstraníme, Capacitor si vytvoří vlastní
+          rm -rf android
           mkdir www
           cp index.html manifest.json icon-192.png icon-512.png www/
           sed -i "s|__GRAFAR_BUILD__|${{ github.run_number }}|; s|__GRAFAR_CH__|test|" www/index.html
