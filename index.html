@@ -82,18 +82,20 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .dh{display:flex;align-items:center;gap:6px}
 .dt{flex:1;display:flex;justify-content:center;align-items:center;gap:10px}
 .dt .lg{width:44px;height:44px}
-.cfig{position:relative;height:min(46vh,400px);margin:6px -6px 8px}
+.cfig{position:relative;height:min(42vh,360px);margin:6px -6px 8px}
 #det.fs .cfig{height:calc(100vh - 170px)}
 #det.fs .dp,#det.fs .fld,#det.fs .acts,#det.fs #dSrc,#det.fs .dh .dt{display:none}
 .cfig svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 .cmsg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:14px;text-align:center;padding:20px}
 #det .rng{display:flex;gap:2px;align-items:center;justify-content:space-between;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-#det .rng button{border:0;background:none;border-radius:999px;padding:6px 9px;min-height:40px;font-weight:700;color:#c9d1d9;flex:none}
+#det .rng button{border:0;background:none;border-radius:999px;padding:6px 7px;min-height:40px;font-weight:700;font-size:15px;color:#c9d1d9;flex:none}
+#det .rng .tg{border:0;min-width:34px;padding:4px}
+.ivx{margin:6px 0 0;font-size:12px}
 #det .rng button.on{background:var(--card2);color:#5b8cff}
 .ivrow{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px}.ivrow .ivs{flex:1;margin:0}
 .tgs{display:flex;gap:4px}.tg{border:1px solid var(--line);background:none;border-radius:10px;min-width:40px;min-height:36px;display:grid;place-items:center;cursor:pointer;color:#c9d1d9}.tg svg{width:20px;height:20px}.tg.on{color:#5b8cff;border-color:#5b8cff}
 .ivs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0 2px}
-.ivs button{border:1px solid var(--line);background:none;border-radius:999px;padding:4px 11px;min-height:34px;font-size:14px;cursor:pointer}
+.ivs button{border:1px solid var(--line);background:none;border-radius:999px;padding:3px 9px;min-height:32px;font-size:13px;cursor:pointer}
 .ivs button.on{border-color:#5b8cff;color:#5b8cff}
 .dp{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 6px}
 .dp .mt{font-size:16px}
@@ -370,9 +372,10 @@ function renderDet(){const q=qOf(cur)||{};
     <button class="ib star ${cur.fav?'on':''}" id="dF" aria-label="Oblíbené"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button></div>
   <div class="cfig"><svg id="ch"></svg><div class="cmsg" id="cMsg">Načítám graf…</div></div>
   <div class="rng">${RNG.map(([n])=>`<button data-r="${n}" class="${n===rng?'on':''}">${n}</button>`).join('')}
-</div>
-  <div class="ivrow"><div class="ivs" id="ivs"></div><div class="tgs"><button class="tg ${candle?'on':''}" id="cT" aria-label="Svíčkový graf" title="Svíčky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v18M17 3v18"/><rect x="4.5" y="7" width="5" height="8" fill="currentColor"/><rect x="14.5" y="9" width="5" height="6"/></svg></button>
-    <button class="tg" id="fsB" aria-label="Celá obrazovka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div></div>
+<button class="tg ${candle?'on':''}" id="cT" aria-label="Svíčkový graf" title="Svíčky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v18M17 3v18"/><rect x="4.5" y="7" width="5" height="8" fill="currentColor"/><rect x="14.5" y="9" width="5" height="6"/></svg></button>
+    <button class="tg" id="fsB" aria-label="Celá obrazovka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  <div class="ivs" id="ivs"></div>
+  <p class="sub ivx">Období nahoře (1H až MAX) = jak daleko do minulosti graf sahá. Interval = po jak dlouhé době je jeden bod nebo svíčka. Třeba 1D s intervalem 5 min je 288 bodů za poslední den.</p>
   <div class="dp"><div><div class="tot" id="dP">${fmt(q.p!=null?conv(q.p):NaN)}</div><div class="sub" id="dH">&nbsp;</div></div><div class="mt">${ch}</div></div>
   <div class="fld"><label for="dQ">Kolik vlastním (kusy / mince / unce)</label><input id="dQ" type="number" step="any" inputmode="decimal" value="${esc(cur.qty||'')}"></div>
   <div class="acts"><button class="btn" id="dS">Uložit množství</button><button class="btn gh" id="dX">Odebrat ze seznamu</button></div>
@@ -388,10 +391,10 @@ async function loadChart(){const my=cur,key=rng+'|'+ivSel;$('#cMsg').hidden=fals
     renderIv();draw()}
   catch(e){pts=[];meta={};renderIv();$('#cMsg').textContent=e.message==='klic'?'Pro graf akcií a ETF ve webové verzi zadej Twelve Data klíč v Menu.':'Graf se nepodařilo načíst ('+e.message+').'}}
 function draw(hi){const s=$('#ch');if(!s||pts.length<2)return;const w=s.clientWidth,h=s.clientHeight;
-  const vH=meta.vol?Math.round(h*0.14):0,pb=22,pt=34,pl=4,pr=4,cB=h-pb-vH-(vH?8:0);
+  const vH=meta.vol?Math.round(h*0.12):0,pb=22,pt=34,pl=4,pr=4,cB=h-pb-vH-(vH?8:0);
   const cv=x=>conv(x),useC=candle&&meta.ohlc;
   const hi_=pts.map(x=>cv(useC?(x.h??x.c):x.c)),lo_=pts.map(x=>cv(useC?(x.l??x.c):x.c));
-  let mn=Math.min(...lo_),mx=Math.max(...hi_);const pad=(mx-mn)*0.06||mx*0.01;mn-=pad;mx+=pad;
+  let mn=Math.min(...lo_),mx=Math.max(...hi_);const pad=(mx-mn)*0.3||mx*0.01;mn-=pad;mx+=pad;
   const n=pts.length,t0=pts[0].t,t1=pts[n-1].t;
   const X=k=>pl+(n===1?0:k/(n-1))*(w-pl-pr),Y=v=>pt+(1-(v-mn)/(mx-mn||1))*(cB-pt);
   const up=pts[n-1].c>=pts[0].c,col=up?'#3ccf7c':'#f0504a';
@@ -400,10 +403,12 @@ function draw(hi){const s=$('#ch');if(!s||pts.length<2)return;const w=s.clientWi
   if(useC){const bw=Math.max(1,(w-pl-pr)/n*0.7);
     pts.forEach((x,k)=>{if(x.o==null||isNaN(x.o))return;const cx=X(k),u=x.c>=x.o,c=u?'#3ccf7c':'#f0504a',y1=Y(cv(Math.max(x.o,x.c))),y2=Y(cv(Math.min(x.o,x.c)));
       o+=`<line x1="${cx}" x2="${cx}" y1="${Y(cv(x.h??x.c))}" y2="${Y(cv(x.l??x.c))}" stroke="${c}" stroke-width="1"/><rect x="${cx-bw/2}" y="${y1}" width="${bw}" height="${Math.max(1,y2-y1)}" fill="${c}"/>`})}
-  else{const d=pts.map((x,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(cv(x.c)).toFixed(1)).join('');
-    o+=`<path d="${d}L${X(n-1)} ${cB}L${X(0)} ${cB}Z" fill="${col}" fill-opacity=".13"/><path d="${d}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>`}
-  if(vH){const vm=Math.max(...pts.map(x=>x.v||0))||1,bw=Math.max(1,(w-pl-pr)/n*0.6),vb=h-pb;
-    o+=pts.map((x,k)=>x.v?`<rect x="${X(k)-bw/2}" y="${vb-(x.v/vm)*vH}" width="${bw}" height="${(x.v/vm)*vH}" fill="${k===hi?'#fff':'#8b949e'}" fill-opacity="${k===hi?1:.45}"/>`:'').join('')}
+  else{const win=Math.max(1,Math.round(n/160)),sm=pts.map((x,k)=>{let a=0,c=0;for(let z=Math.max(0,k-win);z<=Math.min(n-1,k+win);z++){a+=pts[z].c;c++}return k===n-1||k===0?x.c:a/c});
+    const d=sm.map((v,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(cv(v)).toFixed(1)).join('');
+    o+=`<defs><linearGradient id="cg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d0d4da" stop-opacity=".22"/><stop offset="1" stop-color="#d0d4da" stop-opacity="0"/></linearGradient></defs><path d="${d}L${X(n-1)} ${cB}L${X(0)} ${cB}Z" fill="url(#cg)"/><path d="${d}" fill="none" stroke="#d0d4da" stroke-width="1.4" stroke-linejoin="round"/><circle cx="${X(n-1)}" cy="${Y(cv(pts[n-1].c))}" r="3.5" fill="${col}"/>`}
+  if(vH){const B=Math.min(n,Math.max(20,Math.floor((w-pl-pr)/6))),per=n/B,bv=[];for(let b=0;b<B;b++){let a=0;for(let k=Math.floor(b*per);k<Math.floor((b+1)*per);k++)a+=pts[k].v||0;bv.push(Math.sqrt(a))}
+    const vm=Math.max(...bv)||1,bw=Math.max(1,(w-pl-pr)/B*0.45),vb=h-pb,hb=hi!=null?Math.min(B-1,Math.floor(hi/per)):-1;
+    o+=bv.map((v,b)=>{const x=pl+(b+0.5)/B*(w-pl-pr),hh=Math.max(2,v/vm*vH);return `<rect x="${x-bw/2}" y="${vb-hh}" width="${bw}" height="${hh}" rx="${bw/2}" fill="${b===hb?'#fff':'#8b949e'}" fill-opacity="${b===hb?1:.5}"/>`}).join('')}
   const sp=(t1-t0)/1000,tf=t=>new Date(t).toLocaleString('cs-CZ',sp<=86400*1.1?{hour:'2-digit',minute:'2-digit'}:sp<=8*86400?{weekday:'short',hour:'2-digit'}:sp<=400*86400?{day:'numeric',month:'numeric'}:{month:'numeric',year:'numeric'});
   const nt=w<380?3:5;for(let g=0;g<nt;g++){const k=Math.round((n-1)*(g+0.5)/nt);o+=`<text x="${X(k)}" y="${h-6}" text-anchor="middle" fill="#8b949e" font-size="11">${esc(tf(pts[k].t))}</text>`}
   const ch=v=>(v/pts[0].c-1)*100;
