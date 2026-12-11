@@ -80,6 +80,9 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .pane{background:#0c0d0f;border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:16px}
 .pane h2{margin:0 0 4px;font-size:22px;display:flex;align-items:center;justify-content:space-between}
 #repB{color:#f2b33d}
+.alf{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.alf select,.alf input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;font-size:16px;color:var(--ink)}.alf input{width:9em;flex:1}
+.al{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0}.al span{flex:1}.al.done{opacity:.5}.al button{background:none;border:0;color:#8b949e;font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
+.bell{color:#f2b33d;font-size:12px;margin-left:4px}
 .seg{display:flex;gap:6px}.seg button{flex:1;background:#15171a;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 4px;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.seg button b{font-size:17px}.seg button.on{border-color:#f2b33d;color:#f2b33d;background:#2a2414}
 .wr{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid var(--line);border-radius:14px;padding:6px 8px;margin-bottom:6px;user-select:none;-webkit-user-select:none}
 .wr.drag{position:relative;z-index:2;border-color:#f2b33d;box-shadow:0 6px 20px #000a;opacity:.95}.wr.off{opacity:.45}
@@ -175,6 +178,9 @@ body.w .wh{display:flex}
   <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
   <div class="acts"><button class="btn" id="uGo" data-upgo hidden>Stáhnout a aktualizovat</button><button class="btn gh" id="uChk">Zkontrolovat aktualizaci</button><button class="btn gh" id="uDl" hidden>Otevřít stažené</button></div>
   <p class="sub" id="uMsg"></p>
+  <h3>🔔 Cenové alarmy</h3>
+  <div id="aAll"></div>
+  <p class="sub">Alarm přidáš v detailu položky. Když cena hranici překročí, přijde oznámení (jen jednou). Na pozadí telefon kontroluje ceny zhruba každých 15–30 minut, v otevřené aplikaci při každé obnově.</p>
   <h3>Widget na plochu</h3>
   <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button><button class="btn gh" id="wsetB">⚙ Nastavení widgetu</button></div>
   <p class="sub" id="apkL">Stáhni si <a href="https://github.com/Darkwest21/grafar/releases/latest/download/grafar.apk">aplikaci Grafář pro Android (APK)</a> a v ní klepni na „Přidat widget na plochu“.</p>
@@ -249,7 +255,7 @@ const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const S={items:load('items',DEF),cur:load('cur','CZK'),kTD:load('kTD',''),kCG:load('kCG',''),rf:load('rf','300'),tab:'all',favOnly:false,
   rates:load('rates',{USD:1}),q:load('quotes',{}),glob:load('glob',null),fg:load('fg',null),trend:load('trend',[]),upd:load('upd',null),uAuto:load('uAuto',true),err:[]};
-S.items.forEach(i=>i.id=i.id||i.t+':'+(i.cg||i.td));
+S.items.forEach(i=>i.id=i.id||i.t+':'+(i.cg||i.td));S.alarms=load('alarms',[]);
 const W=location.hash==='#widget';if(W)document.body.classList.add('w');
 const APP=window.GrafarApp;
 
@@ -346,7 +352,7 @@ function render(){
     ;const ex=W?'':q.cap?'Kap. '+cmp(conv(q.cap)):q.vol?'Obj. '+cmp(conv(q.vol)):'';
     const lg=logo(i,q);
     return `<div class="cd" data-id="${esc(i.id)}">${spark(sp,up)}<div class="lg${i.t==='metal'?' m-'+esc(i.s):''}">${lg}</div>
-    <div><div class="sy">${esc(i.s)}<span class="fs ${i.fav?'on':''}" data-fav="${esc(i.id)}" role="button" aria-label="Oblíbené">★</span></div><div class="nm">${esc(i.n)}${i.qty?' · '+esc(i.qty)+' ks':''}</div></div>
+    <div><div class="sy">${esc(i.s)}<span class="fs ${i.fav?'on':''}" data-fav="${esc(i.id)}" role="button" aria-label="Oblíbené">★</span></div><div class="nm">${S.alarms.some(a=>a.iid===i.id&&!a.done)?'<span class="bell">🔔</span> ':''}${esc(i.n)}${i.qty?' · '+esc(i.qty)+' ks':''}</div></div>
     <div class="pr"><div>${fmt(q.p!=null?conv(q.p):NaN)}</div>${ex?`<div class="ex">${esc(ex)}</div>`:''}</div><div class="mt">${m}</div></div>`}).join('');
   const er=S.err.length?`<div class="msg">Nepodařilo se načíst: ${S.err.map(esc).join(', ')}</div>`:'';
   $('#list').innerHTML=(rows||`<div class="msg">${S.favOnly?'Zatím nemáš oblíbené. Klepni na ★ u položky.':'Tady zatím nic není. Přidej položku lupou nahoře.'}</div>`)+er;
@@ -356,14 +362,14 @@ function render(){
 }
 let busy=false;
 async function refresh(){if(busy)return;busy=true;$('#rfB')?.classList.add('spin');S.err=[];L('obnova cen');
-  try{await rates();await Promise.all([crypto(),stocks(),W?null:market()]);S.last=Date.now();save('quotes',S.q);if(S.err.length)L('nenačteno: '+S.err.join(', '))}finally{busy=false;$('#rfB')?.classList.remove('spin')}
+  try{await rates();await Promise.all([crypto(),stocks(),W?null:market()]);S.last=Date.now();save('quotes',S.q);checkAlarms();if(S.err.length)L('nenačteno: '+S.err.join(', '))}finally{busy=false;$('#rfB')?.classList.remove('spin')}
   render();$('#lastU').textContent='Aktualizováno '+new Date(S.last).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 
 /* native app bridge + updates (stejně jako v Receptáři: GitHub Releases) */
 if(APP){$('#appW').hidden=false;$('#apkL').hidden=true;$('#pinW').onclick=()=>APP.pinWidget()}
 function wItems(){const wl=load('wl',null);if(!wl)return order().map(i=>({i,on:true}));const m=new Map(S.items.map(i=>[i.id,i])),out=[];
   wl.forEach(x=>{const i=m.get(x.id);if(i){out.push({i,on:x.on!==false});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true}));return out}
-function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>x.i).map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?'https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png':null,img2:st?'https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png':null}})}))}catch(e){}}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,dir:a.dir,p:a.p,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>x.i).map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?'https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png':null,img2:st?'https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png':null}})}))}catch(e){}}
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
@@ -422,6 +428,25 @@ async function hist(i){
 }
 function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;L('detail '+cur.s);ivSel=null;renderDet();$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart()}
 function closeDet(){$('#det').classList.remove('on','fs');document.body.style.overflow=''}
+/* cenové alarmy */
+const aTxt=a=>(a.dir==='a'?'nad ':'pod ')+fmt(a.p,a.cur);
+function alarmList(iid){const l=S.alarms.filter(a=>!iid||a.iid===iid);if(!l.length)return iid?'':'<p class="sub">Zatím žádné alarmy.</p>';
+  return l.map(a=>`<div class="al${a.done?' done':''}"><span><b>${esc(a.s)}</b> ${aTxt(a)}${a.done?' · <small>splněno '+new Date(a.done).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>':''}</span><button data-adel="${esc(a.id)}" aria-label="Smazat alarm">✕</button></div>`).join('')}
+function renderAlarms(){const e=$('#aAll');if(e)e.innerHTML=alarmList(null);const d=$('#aL');if(d&&cur)d.innerHTML=alarmList(cur.id)}
+function saveAlarms(){save('alarms',S.alarms);syncApp();renderAlarms();render()}
+function addAlarm(){const p=parseFloat(String($('#aP').value).replace(',','.'));if(!(p>0)){$('#aP').focus();return}
+  const q=qOf(cur),cp=q&&q.p!=null?conv(q.p):NaN,dir=$('#aDir').value;
+  if(!isNaN(cp)&&(dir==='a'?cp>=p:cp<=p)){$('#aM').textContent='Cena už teď je '+(dir==='a'?'nad':'pod')+' touto hranicí ('+fmt(cp)+'). Zadej jinou cenu nebo změň směr.';return}
+  $('#aM').textContent='Alarm přidán.';
+  const a={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),iid:cur.id,s:cur.s,n:cur.n,cg:cur.cg,td:cur.td,yf:cur.yf,dir:$('#aDir').value,p,cur:S.cur};
+  S.alarms.push(a);L('alarm přidán '+a.s+' '+a.dir+' '+p+' '+a.cur);saveAlarms();
+  try{if(APP&&APP.notifAllowed&&!APP.notifAllowed())APP.askNotif()}catch(e){}}
+function delAlarm(id){S.alarms=S.alarms.filter(a=>a.id!==id);saveAlarms()}
+function syncFired(){try{if(!APP||!APP.alarmsFired)return;const f=JSON.parse(APP.alarmsFired()||'[]');let ch=false;
+  S.alarms.forEach(a=>{if(!a.done&&f.includes(a.id)){a.done=Date.now();ch=true}});if(ch)saveAlarms()}catch(e){}}
+function checkAlarms(){let ch=false;S.alarms.forEach(a=>{if(a.done)return;const it=S.items.find(i=>i.id===a.iid)||a;const q=S.q[qKey(it)];const k=S.rates[a.cur];
+  if(!q||q.p==null||!k)return;const pr=q.p*k;if(a.dir==='a'?pr>=a.p:pr<=a.p){a.done=Date.now();ch=true;const t=a.s+' je '+aTxt(a),tx='Aktuální cena '+fmt(pr,a.cur);L('alarm: '+t);
+    try{if(APP&&APP.alarmFire)APP.alarmFire(a.id,t,tx)}catch(e){}}});if(ch)saveAlarms()}
 function closeSheet(sh){sh.classList.remove('on');if(sh.id==='cl'){$('#menuB').click();return}if(sh.id==='add'&&S.addW){S.addW=false;grafarOpen('widget')}}
 window.grafarBack=()=>{const d=$('#det');
   if(d.classList.contains('fs')){d.classList.remove('fs');setTimeout(()=>draw(),50);return true}
@@ -442,6 +467,10 @@ function renderDet(){const q=qOf(cur)||{};
   <div class="ivs" id="ivs"></div>
   <p class="sub ivx">Období nahoře (1H až MAX) = jak daleko do minulosti graf sahá. Interval = po jak dlouhé době je jeden bod nebo svíčka. Třeba 1D s intervalem 5 min je 288 bodů za poslední den.</p>
   <div class="dp"><div><div class="tot" id="dP">${fmt(q.p!=null?conv(q.p):NaN)}</div><div class="sub" id="dH">&nbsp;</div></div><div class="mt">${ch}</div></div>
+  <h3 style="margin:18px 0 6px">🔔 Cenový alarm</h3>
+  <div class="alf"><select id="aDir"><option value="a">Nad</option><option value="b">Pod</option></select><input id="aP" type="number" step="any" inputmode="decimal" value="${q.p!=null?+conv(q.p).toPrecision(5):''}"><span>${esc(S.cur)}</span><button class="btn" id="aAdd">Přidat</button></div>
+  <p class="sub" id="aM">Zadej cenu, směr (nad / pod) se nastaví sám podle aktuální ceny.</p>
+  <div id="aL">${alarmList(cur.id)}</div>
   <div class="fld"><label for="dQ">Kolik vlastním (kusy / mince / unce)</label><input id="dQ" type="number" step="any" inputmode="decimal" value="${esc(cur.qty||'')}"></div>
   <div class="acts"><button class="btn" id="dS">Uložit množství</button><button class="btn gh" id="dX">Odebrat ze seznamu</button></div>
   <p class="sub" id="dSrc"></p>`;
@@ -508,6 +537,8 @@ $('#det').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   else if(t.id==='fsB'){$('#det').classList.toggle('fs');setTimeout(()=>draw(),50)}
   else if(t.id==='dBack')closeDet();
   e.stopPropagation();
+  if(t.id==='aAdd'){addAlarm();return}
+  if(t.dataset.adel){delAlarm(t.dataset.adel);return}
   if(t.id==='dS'){cur.qty=parseFloat($('#dQ').value)||0;save('items',S.items);render();closeDet()}
   else if(t.id==='dF'){cur.fav=cur.fav?0:1;save('items',S.items);t.classList.toggle('on',!!cur.fav);render()}
   else if(t.id==='dX'){S.items=S.items.filter(i=>i!==cur);save('items',S.items);render();closeDet()}
@@ -550,10 +581,11 @@ document.addEventListener('touchmove',e=>{if(py==null)return;const dy=e.touches[
 document.addEventListener('touchend',()=>{if(py!=null&&$('#ptr').classList.contains('on'))refresh();py=null;$('#ptr').classList.remove('on')});
 $('#addB').onclick=()=>{$('#add').classList.add('on');$('#aQ').focus()};
 $('#favB').onclick=()=>{S.favOnly=!S.favOnly;render()};
-$('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').value=S.rf;$('#set').classList.add('on')};
+$('#menuB').onclick=()=>{renderAlarms();$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').value=S.rf;$('#set').classList.add('on')};
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['32','12. 12. 2026',['🔔 Cenové alarmy: v detailu položky nastavíš hranici nad / pod, přijde oznámení','Přehled alarmů v Menu']],
  ['31','11. 12. 2026',['Poznámky k verzím: malé „i“ u čísla verze dole v Menu','Nabídka aktualizace už jen v Menu, úvodní obrazovka je čistá']],
  ['30','11. 12. 2026',['Zavření hledání z Nastavení widgetu vrací zpět do Nastavení widgetu','Po přepnutí období ve widgetu ještě 0,2 s pojistka proti klepnutí']],
  ['29','11. 12. 2026',['Tlačítko + v Nastavení widgetu je vedle nadpisu']],
@@ -570,6 +602,8 @@ const CHLOG=[
  ['7','9. 12. 2026',['Ceny akcií a ETF bez klíče, posun prstem po grafu, ruční obnova']]];
 function clSheet(){$('#clL').innerHTML=CHLOG.map(([v,d,it])=>`<p><b>Verze ${esc(v)}</b> <small class="sub">${esc(d)}</small></p><ul>${it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('');$('#set').classList.remove('on');$('#cl').classList.add('on')}
 $('#clB').onclick=clSheet;
+$('#det').addEventListener('input',e=>{if(e.target.id!=='aP'||!cur)return;const q=qOf(cur),cp=q&&q.p!=null?conv(q.p):NaN,p=parseFloat(String(e.target.value).replace(',','.'));if(!isNaN(cp)&&p>0)$('#aDir').value=p>cp?'a':'b'});
+$('#aAll').addEventListener('click',e=>{const b=e.target.closest('[data-adel]');if(b)delAlarm(b.dataset.adel)});
 const chk=async()=>{updMsg('Kontroluji…');try{await checkUpdate();render();
   updMsg(!APP?'Poslední verze aplikace: '+S.upd.n+'. Web máš vždy nejnovější.':updNew()?'Je k dispozici nová verze '+S.upd.n+'.':'Máš nejnovější verzi.');
   if(updNew()){save('updSkip',0);render()}}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
@@ -606,9 +640,9 @@ if(APP&&APP.openDownloads){$('#uDl').hidden=false;$('#uDl').onclick=()=>{L('otev
 $('#uChk').onclick=chk;
 $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncFired();refresh()}});
 if(!APP&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-L('spuštění, verze '+(APP?curBuild():'web'));render();refresh();timer();autoUpd();try{const p=APP&&APP.takeOpen?APP.takeOpen():'';if(p)grafarOpen(p)}catch(e){}
+L('spuštění, verze '+(APP?curBuild():'web'));syncFired();render();refresh();timer();autoUpd();try{const p=APP&&APP.takeOpen?APP.takeOpen():'';if(p)grafarOpen(p)}catch(e){}
 }
 </script>
 </body>

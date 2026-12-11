@@ -111,6 +111,7 @@ class GrafarWidget : AppWidgetProvider() {
         }
 
         fun update(c: Context, t0: Long = 0L) {
+            try { Alarms.schedule(c) } catch (e: Exception) { }
             val mgr = AppWidgetManager.getInstance(c)
             val ids = mgr.getAppWidgetIds(ComponentName(c, GrafarWidget::class.java))
             if (ids.isEmpty()) return

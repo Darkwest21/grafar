@@ -64,7 +64,31 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun sync(json: String) {
-            if (Data.saveConfig(this@MainActivity, json)) GrafarWidget.refreshAsync(this@MainActivity)
+            if (Data.saveConfig(this@MainActivity, json)) {
+                GrafarWidget.refreshAsync(this@MainActivity)
+                Alarms.schedule(this@MainActivity)
+            }
+        }
+
+        @JavascriptInterface
+        fun alarmsFired(): String = Alarms.firedJson(this@MainActivity)
+
+        @JavascriptInterface
+        fun alarmFire(id: String, title: String, text: String) {
+            Alarms.markFired(this@MainActivity, id)
+            Log.add(this@MainActivity, "alarm (v aplikaci): $title")
+            Alarms.notify(this@MainActivity, id.hashCode(), title, text)
+        }
+
+        @JavascriptInterface
+        fun notifAllowed(): Boolean =
+            if (android.os.Build.VERSION.SDK_INT >= 33) checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED else true
+
+        @JavascriptInterface
+        fun askNotif() {
+            if (android.os.Build.VERSION.SDK_INT >= 33) runOnUiThread {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+            }
         }
 
         @JavascriptInterface
