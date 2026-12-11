@@ -19,6 +19,11 @@ class GrafarWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val a = intent.action
         if (a == ACTION_PERIOD) {
+            // pojistka proti rychlému opakovanému klepnutí: dokud se načítá (max 8 s), další klepnutí se ignorují
+            val pp = Data.prefs(context)
+            val lock = pp.getLong("perLock", 0L)
+            if (System.currentTimeMillis() - lock < 8000) { Log.add(context, "widget: klepnutí na období ignorováno (načítá se)"); return }
+            pp.edit().putLong("perLock", System.currentTimeMillis()).commit()
             val order = listOf("h", "d", "w", "m", "y")
             val cur = Data.period(context)
             Data.setPeriod(context, order[(order.indexOf(cur) + 1) % order.size])
@@ -33,7 +38,8 @@ class GrafarWidget : AppWidgetProvider() {
                 try {
                     val t0 = System.currentTimeMillis()
                     Log.add(context, if (manual) "widget: obnova klepnutím" else "widget: automatická obnova")
-                    update(context.applicationContext, if (manual) t0 else 0L)
+                    update(context.applicationContext, if (manual) (if (a == ACTION_PERIOD) t0 + 600 else t0) else 0L)
+                    if (a == ACTION_PERIOD) Data.prefs(context).edit().putLong("perLock", 0L).commit()
                 } finally {
                     pending.finish()
                 }
@@ -75,7 +81,7 @@ class GrafarWidget : AppWidgetProvider() {
                 val mgr = AppWidgetManager.getInstance(c)
                 val ids = mgr.getAppWidgetIds(ComponentName(c, GrafarWidget::class.java))
                 val v = RemoteViews(c.packageName, R.layout.widget)
-                v.setTextViewText(R.id.per, perLabel(Data.period(c)))
+                v.setTextViewText(R.id.per, "⏳")
                 v.setInt(R.id.per, "setBackgroundResource", R.drawable.widget_per_on)
                 v.setTextColor(R.id.per, Color.parseColor("#111111"))
                 mgr.partiallyUpdateAppWidget(ids, v)
@@ -91,7 +97,6 @@ class GrafarWidget : AppWidgetProvider() {
                 v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_busy)
                 v.setViewVisibility(R.id.busy, android.view.View.VISIBLE)
                 v.setTextViewText(R.id.info, "Načítám…")
-                v.setTextViewText(R.id.per, perLabel(Data.period(c)))
                 mgr.partiallyUpdateAppWidget(ids, v)
             } catch (e: Exception) { }
         }
@@ -144,10 +149,6 @@ class GrafarWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.per, perLabel(Data.period(c)))
             v.setInt(R.id.per, "setBackgroundResource", R.drawable.widget_per)
             v.setTextColor(R.id.per, Color.parseColor("#F2B33D"))
-            v.setOnClickPendingIntent(R.id.add, PendingIntent.getActivity(c, 4,
-                Intent(c, MainActivity::class.java).putExtra("open", "add")
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             // ozubené kolečko otevře v aplikaci nastavení widgetu
             v.setOnClickPendingIntent(R.id.gear, PendingIntent.getActivity(c, 3,
                 Intent(c, MainActivity::class.java).putExtra("open", "widget")

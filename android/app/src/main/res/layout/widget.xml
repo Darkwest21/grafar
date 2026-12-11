@@ -39,18 +39,6 @@
             android:textStyle="bold"
             android:textSize="13sp" />
         <TextView
-            android:id="@+id/add"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_marginStart="4dp"
-            android:background="@drawable/widget_ripple"
-            android:gravity="center"
-            android:text="+"
-            android:textColor="#C9D1D9"
-            android:textStyle="bold"
-            android:textSize="22sp"
-            android:contentDescription="Přidat položku" />
-        <TextView
             android:id="@+id/info"
             android:layout_width="0dp"
             android:layout_weight="1"
