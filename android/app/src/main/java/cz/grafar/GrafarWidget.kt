@@ -18,9 +18,15 @@ class GrafarWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val a = intent.action
-        if (a == AppWidgetManager.ACTION_APPWIDGET_UPDATE || a == AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED || a == ACTION_REFRESH) {
+        if (a == ACTION_PERIOD) {
+            val order = listOf("h", "d", "w", "m")
+            val cur = Data.period(context)
+            Data.setPeriod(context, order[(order.indexOf(cur) + 1) % order.size])
+            Log.add(context, "widget: období " + Data.period(context))
+        }
+        if (a == AppWidgetManager.ACTION_APPWIDGET_UPDATE || a == AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED || a == ACTION_REFRESH || a == ACTION_PERIOD) {
             val pending = goAsync()
-            val manual = a == ACTION_REFRESH
+            val manual = a == ACTION_REFRESH || a == ACTION_PERIOD
             if (manual) busy(context.applicationContext)
             Thread {
                 try {
@@ -38,6 +44,8 @@ class GrafarWidget : AppWidgetProvider() {
 
     companion object {
         const val ACTION_REFRESH = "cz.grafar.REFRESH"
+        const val ACTION_PERIOD = "cz.grafar.PERIOD"
+        private fun perLabel(p: String) = p.uppercase()
 
         fun refreshAsync(c: Context) {
             val app = c.applicationContext
@@ -69,6 +77,7 @@ class GrafarWidget : AppWidgetProvider() {
                 v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_busy)
                 v.setViewVisibility(R.id.busy, android.view.View.VISIBLE)
                 v.setTextViewText(R.id.info, "Načítám…")
+                v.setTextViewText(R.id.per, perLabel(Data.period(c)))
                 mgr.partiallyUpdateAppWidget(ids, v)
             } catch (e: Exception) { }
         }
@@ -114,6 +123,15 @@ class GrafarWidget : AppWidgetProvider() {
                 Intent(c, GrafarWidget::class.java).setAction(ACTION_REFRESH),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             v.setOnClickPendingIntent(R.id.refresh, refresh)
+            v.setOnClickPendingIntent(R.id.per, PendingIntent.getBroadcast(c, 2,
+                Intent(c, GrafarWidget::class.java).setAction(ACTION_PERIOD),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            v.setTextViewText(R.id.per, perLabel(Data.period(c)))
+            // ozubené kolečko otevře v aplikaci nastavení widgetu
+            v.setOnClickPendingIntent(R.id.gear, PendingIntent.getActivity(c, 3,
+                Intent(c, MainActivity::class.java).putExtra("open", "widget")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             v.setTextViewText(R.id.refresh, "⟳")
             v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn)
             v.setViewVisibility(R.id.busy, android.view.View.GONE)

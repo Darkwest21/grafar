@@ -76,7 +76,12 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .sheet.on{display:flex}
 .pane{background:#0c0d0f;border:1px solid var(--line);border-radius:20px 20px 0 0;width:100%;max-width:760px;max-height:92vh;overflow:auto;padding:16px}
 .pane h2{margin:0 0 4px;font-size:22px;display:flex;align-items:center;justify-content:space-between}
-#repB{color:#f2b33d}#repT{width:100%;height:52vh;background:#000;color:#cfd6dd;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;overflow:auto}.pane h3{margin:18px 0 4px;font-size:17px}
+#repB{color:#f2b33d}
+.seg{display:flex;gap:6px}.seg button{flex:1;background:#15171a;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 4px;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.seg button b{font-size:17px}.seg button.on{border-color:#f2b33d;color:#f2b33d;background:#2a2414}
+.wr{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid var(--line);border-radius:14px;padding:6px 8px;margin-bottom:6px;user-select:none;-webkit-user-select:none}
+.wr.drag{position:relative;z-index:2;border-color:#f2b33d;box-shadow:0 6px 20px #000a;opacity:.95}.wr.off{opacity:.45}
+.wr .wgrip{touch-action:none;cursor:grab;font-size:22px;color:#8b949e;padding:6px 8px}.wr .lg{flex:0 0 auto}.wr .wn{flex:1;min-width:0}.wr .wn small{display:block;color:#8b949e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr .wnum{width:20px;color:#8b949e;font-size:13px;text-align:right}.wr input{width:22px;height:22px;accent-color:#f2b33d}#repT{width:100%;height:52vh;background:#000;color:#cfd6dd;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;overflow:auto}.pane h3{margin:18px 0 4px;font-size:17px}
 .sub{color:var(--mut);font-size:13px}
 .fig{position:relative;height:250px;margin:12px 0}
 #det{position:fixed;inset:0;z-index:9;background:#000;display:none;overflow-y:auto}
@@ -171,9 +176,9 @@ body.w .wh{display:flex}
   <div class="acts"><button class="btn" id="uGo" data-upgo hidden>Stáhnout a aktualizovat</button><button class="btn gh" id="uChk">Zkontrolovat aktualizaci</button></div>
   <p class="sub" id="uMsg"></p>
   <h3>Widget na plochu</h3>
-  <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button></div>
+  <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button><button class="btn gh" id="wsetB">⚙ Nastavení widgetu</button></div>
   <p class="sub" id="apkL">Stáhni si <a href="https://github.com/Darkwest21/grafar/releases/latest/download/grafar.apk">aplikaci Grafář pro Android (APK)</a> a v ní klepni na „Přidat widget na plochu“.</p>
-  <p class="sub">Widget ukazuje prvních 8 položek (oblíbené mají přednost) ve zvolené měně.</p>
+  <p class="sub">Co a v jakém pořadí widget ukáže, nastavíš v Nastavení widgetu (nebo ozubeným kolečkem přímo ve widgetu).</p>
   <h3>Klíče a obnova</h3>
   <div class="fld"><label for="kTD">Twelve Data API klíč: v aplikaci pro Android není potřeba (akcie bere z Yahoo Finance). Jen pro webovou verzi, zdarma na twelvedata.com.</label><input id="kTD" autocomplete="off"></div>
   <div class="fld"><label for="kCG">CoinGecko Demo klíč (nepovinné)</label><input id="kCG" autocomplete="off"></div>
@@ -181,6 +186,16 @@ body.w .wh{display:flex}
     <select id="rf"><option value="0">Vypnuto</option><option value="60">Každou minutu</option><option value="300">Každých 5 minut</option></select></div>
   <p class="sub">Zlato a stříbro bez placeného zdroje = tokeny PAXG a KAG, cenu kovu kopírují jen přibližně.</p>
   <div class="acts"><button class="btn" id="saveS">Uložit</button><button class="btn gh" data-close>Zavřít</button></div>
+</div></div>
+<div class="sheet" id="wset"><div class="pane">
+  <h2>Nastavení widgetu</h2>
+  <h3>Změna za</h3>
+  <div class="seg" id="wPer"><button data-per="h"><b>H</b>hodina</button><button data-per="d"><b>D</b>den</button><button data-per="w"><b>W</b>týden</button><button data-per="m"><b>M</b>měsíc</button></div>
+  <p class="sub">Ve widgetu se dá přepínat i klepnutím na písmeno vedle ozubeného kolečka.</p>
+  <h3>Pořadí</h3>
+  <p class="sub">Přetáhni položku za ≡ na jiné místo. Vypínačem ji ve widgetu schováš. Widget ukáže tolik řádků, kolik se do něj vejde.</p>
+  <div id="wList"></div>
+  <div class="acts"><button class="btn" data-close>Hotovo</button></div>
 </div></div>
 <div class="sheet" id="rep"><div class="pane">
   <h2>Hlášení problému</h2>
@@ -340,7 +355,9 @@ async function refresh(){if(busy)return;busy=true;$('#rfB')?.classList.add('spin
 
 /* native app bridge + updates (stejně jako v Receptáři: GitHub Releases) */
 if(APP){$('#appW').hidden=false;$('#apkL').hidden=true;$('#pinW').onclick=()=>APP.pinWidget()}
-function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:order().map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?'https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png':null,img2:st?'https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png':null}})}))}catch(e){}}
+function wItems(){const wl=load('wl',null);if(!wl)return order().map(i=>({i,on:true}));const m=new Map(S.items.map(i=>[i.id,i])),out=[];
+  wl.forEach(x=>{const i=m.get(x.id);if(i){out.push({i,on:x.on!==false});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true}));return out}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>x.i).map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?'https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png':null,img2:st?'https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png':null}})}))}catch(e){}}
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
@@ -542,12 +559,29 @@ $('#repC').onclick=async()=>{const t=$('#repT').value;let ok=false;try{if(APP&&A
   if(!ok)try{const a=$('#repT');a.select();ok=document.execCommand('copy')}catch(e){}
   $('#repM').textContent=ok?'Zkopírováno. Vlož to do zprávy.':'Kopírování se nepovedlo, označ text ručně.'};
 $('#repX').onclick=()=>{LOG.length=0;save('log',LOG);$('#repT').value=repText();$('#repM').textContent='Záznam aplikace vymazán.'};
+function renderWset(){const per=APP&&APP.widgetPeriod?APP.widgetPeriod():load('wPer','d');
+  document.querySelectorAll('#wPer button').forEach(b=>b.classList.toggle('on',b.dataset.per===per));
+  let n=0;$('#wList').innerHTML=wItems().map(x=>{const i=x.i;return `<div class="wr${x.on?'':' off'}" data-id="${esc(i.id)}"><span class="wgrip" aria-label="Přesunout">≡</span><span class="wnum">${x.on?++n:''}</span><span class="lg">${logo(i,qOf(i))}</span><span class="wn"><b>${esc(i.s)}</b><small>${esc(i.n||'')}</small></span><input type="checkbox" ${x.on?'checked':''} aria-label="Zobrazit ve widgetu"></div>`}).join('')}
+function saveWl(){save('wl',[...document.querySelectorAll('#wList .wr')].map(r=>({id:r.dataset.id,on:r.querySelector('input').checked})));syncApp();renderWset()}
+window.grafarOpen=p=>{if(p==='widget'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();renderWset();$('#wset').classList.add('on');L('otevřeno nastavení widgetu')}};
+$('#wsetB').onclick=()=>grafarOpen('widget');
+$('#wPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;save('wPer',b.dataset.per);if(APP&&APP.setWidgetPeriod)APP.setWidgetPeriod(b.dataset.per);L('widget období '+b.dataset.per);renderWset()};
+$('#wList').onchange=e=>{if(e.target.matches('input'))saveWl()};
+(()=>{let el=null,y0=0,moved=false;const W=$('#wList');
+  W.addEventListener('pointerdown',e=>{const h=e.target.closest(".wgrip");if(!h)return;el=h.closest('.wr');y0=e.clientY;moved=false;el.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+  W.addEventListener('pointermove',e=>{if(!el)return;let dy=e.clientY-y0;
+    const nx=el.nextElementSibling,pv=el.previousElementSibling;
+    if(nx&&dy>nx.offsetHeight/2+3){W.insertBefore(nx,el);y0+=nx.offsetHeight+6;dy=e.clientY-y0;moved=true}
+    else if(pv&&dy<-(pv.offsetHeight/2+3)){W.insertBefore(el,pv);y0-=pv.offsetHeight+6;dy=e.clientY-y0;moved=true}
+    el.style.transform='translateY('+dy+'px)'});
+  const end=()=>{if(!el)return;el.style.transform='';el.classList.remove('drag');el=null;if(moved){L('widget pořadí změněno');saveWl()}};
+  W.addEventListener('pointerup',end);W.addEventListener('pointercancel',end)})();
 $('#uChk').onclick=chk;$('#verB').onclick=chk;
 $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 if(!APP&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-L('spuštění, verze '+(APP?curBuild():'web'));render();refresh();timer();autoUpd();
+L('spuštění, verze '+(APP?curBuild():'web'));render();refresh();timer();autoUpd();try{const p=APP&&APP.takeOpen?APP.takeOpen():'';if(p)grafarOpen(p)}catch(e){}
 }
 </script>
 </body>

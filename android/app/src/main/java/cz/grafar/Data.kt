@@ -60,7 +60,39 @@ object Data {
     private fun opt(o: JSONObject, k: String): String? =
         if (o.has(k) && !o.isNull(k)) o.optString(k).takeIf { it.isNotBlank() } else null
 
+    /* období změny ve widgetu: h = hodina, d = den, w = týden, m = měsíc */
+    fun period(c: Context): String = prefs(c).getString("per", "d")?.takeIf { it in listOf("h", "d", "w", "m") } ?: "d"
+    fun setPeriod(c: Context, p: String) { prefs(c).edit().putString("per", p).apply() }
+
+    private class YQ(val price: Double, val change: Double?, val cur: String)
+
+    private fun yahoo(sym: String, per: String): YQ {
+        val q = when (per) { "h" -> "range=1d&interval=5m"; "w", "m" -> "range=3mo&interval=1d"; else -> "range=1d&interval=1d" }
+        val (code, body) = http("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(sym) + "?" + q)
+        if (code !in 200..299) throw Exception("HTTP $code")
+        val r = JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0)
+        val m = r.getJSONObject("meta")
+        val p = m.getDouble("regularMarketPrice")
+        val cur = m.optString("currency", "USD")
+        if (per == "d") {
+            val pc = if (m.has("chartPreviousClose")) m.optDouble("chartPreviousClose") else m.optDouble("previousClose")
+            return YQ(p, if (pc.isNaN() || pc == 0.0) null else (p / pc - 1) * 100, cur)
+        }
+        val ts = r.optJSONArray("timestamp") ?: return YQ(p, null, cur)
+        val cl = r.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).optJSONArray("close") ?: return YQ(p, null, cur)
+        val lastT = ts.getLong(ts.length() - 1)
+        val target = lastT - when (per) { "h" -> 3600L; "w" -> 7 * 86400L; else -> 30 * 86400L }
+        var base = Double.NaN
+        for (i in 0 until ts.length()) {
+            if (ts.getLong(i) > target) break
+            if (!cl.isNull(i)) base = cl.getDouble(i)
+        }
+        if (base.isNaN()) for (i in 0 until cl.length()) if (!cl.isNull(i)) { base = cl.getDouble(i); break }
+        return YQ(p, if (base.isNaN() || base == 0.0) null else (p / base - 1) * 100, cur)
+    }
+
     fun load(c: Context, max: Int = 8): Result {
+        val per = period(c)
         val cfg = try {
             JSONObject(prefs(c).getString("config", null) ?: DEFAULT)
         } catch (e: Exception) {
@@ -98,12 +130,13 @@ object Data {
         if (cgIds.isNotEmpty()) {
             try {
                 var u = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" +
-                    enc(cgIds.joinToString(",")) + "&price_change_percentage=24h"
+                    enc(cgIds.joinToString(",")) + "&price_change_percentage=1h,24h,7d,30d"
                 if (kCG.isNotBlank()) u += "&x_cg_demo_api_key=" + enc(kCG)
                 val a = JSONArray(get(u))
                 for (i in 0 until a.length()) {
                     val o = a.getJSONObject(i)
-                    val ch = if (o.isNull("price_change_percentage_24h")) null else o.getDouble("price_change_percentage_24h")
+                    val f = when (per) { "h" -> "price_change_percentage_1h_in_currency"; "w" -> "price_change_percentage_7d_in_currency"; "m" -> "price_change_percentage_30d_in_currency"; else -> "price_change_percentage_24h_in_currency" }
+                    val ch = if (o.has(f) && !o.isNull(f)) o.getDouble(f) else if (per == "d" && !o.isNull("price_change_percentage_24h")) o.getDouble("price_change_percentage_24h") else null
                     quotes["cg:" + o.getString("id")] = Pair(o.getDouble("current_price"), ch)
                 }
             } catch (e: Exception) {
@@ -113,12 +146,8 @@ object Data {
             for (i in items.filter { it.cg != null && !quotes.containsKey("cg:" + it.cg) }) {
                 val ys = when (i.s.uppercase()) { "XAU" -> "GC=F"; "XAG" -> "SI=F"; else -> i.s.uppercase() + "-USD" }
                 try {
-                    val (code, body) = http("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(ys) + "?range=1d&interval=1d")
-                    if (code !in 200..299) throw Exception("HTTP $code")
-                    val m = JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0).getJSONObject("meta")
-                    val p = m.getDouble("regularMarketPrice")
-                    val pc = if (m.has("chartPreviousClose")) m.optDouble("chartPreviousClose") else m.optDouble("previousClose")
-                    quotes["cg:" + i.cg] = Pair(p, if (pc.isNaN() || pc == 0.0) null else (p / pc - 1) * 100)
+                    val y = yahoo(ys, per)
+                    quotes["cg:" + i.cg] = Pair(y.price, y.change)
                 } catch (e: Exception) {
                     Log.add(c, "widget: Yahoo $ys chyba: " + e.message)
                 }
@@ -128,14 +157,8 @@ object Data {
         for (i in items.filter { it.cg == null && (it.td != null || it.yf != null) }) {
             val sym = i.yf ?: i.td!!.substringBefore(":")
             try {
-                val (code, body) = http("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(sym) + "?range=1d&interval=1d")
-                if (code !in 200..299) throw Exception("HTTP $code")
-                val m = JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0).getJSONObject("meta")
-                val k = toUsd(m.optString("currency", "USD"))
-                val p = m.getDouble("regularMarketPrice") * k
-                val pcRaw = if (m.has("chartPreviousClose")) m.optDouble("chartPreviousClose") else m.optDouble("previousClose")
-                val pc = pcRaw * k
-                quotes["td:" + (i.td ?: i.yf)] = Pair(p, if (pc.isNaN() || pc == 0.0) null else (p / pc - 1) * 100)
+                val y = yahoo(sym, per)
+                quotes["td:" + (i.td ?: i.yf)] = Pair(y.price * toUsd(y.cur), y.change)
             } catch (e: Exception) {
                 Log.add(c, "widget: Yahoo $sym chyba: " + e.message)
                 errors.add(i.s)
@@ -143,10 +166,10 @@ object Data {
         }
 
         val cacheP = c.getSharedPreferences("grafar_cache", Context.MODE_PRIVATE)
-        for ((k, q) in quotes) cacheP.edit().putString(k, q.first.toString() + ";" + (q.second?.toString() ?: "")).apply()
+        for ((k, q) in quotes) cacheP.edit().putString(k + "|" + per, q.first.toString() + ";" + (q.second?.toString() ?: "")).apply()
         for (i in items) {
             val k = if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)
-            if (!quotes.containsKey(k)) cacheP.getString(k, null)?.split(";")?.let { x ->
+            if (!quotes.containsKey(k)) cacheP.getString(k + "|" + per, null)?.split(";")?.let { x ->
                 x[0].toDoubleOrNull()?.let { quotes[k] = Pair(it, x.getOrNull(1)?.toDoubleOrNull()) }
             }
         }

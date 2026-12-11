@@ -24,7 +24,28 @@ import android.widget.Toast
 class MainActivity : Activity() {
     private lateinit var web: WebView
 
+    @Volatile private var pendingOpen: String? = null
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra("open")?.let { p ->
+            pendingOpen = null
+            web.evaluateJavascript("window.grafarOpen&&grafarOpen(" + JSONObject.quote(p) + ")", null)
+        }
+    }
+
     inner class Bridge {
+        @JavascriptInterface
+        fun takeOpen(): String { val p = pendingOpen ?: ""; pendingOpen = null; return p }
+
+        @JavascriptInterface
+        fun widgetPeriod(): String = Data.period(this@MainActivity)
+
+        @JavascriptInterface
+        fun setWidgetPeriod(p: String) {
+            if (p in listOf("h", "d", "w", "m")) { Data.setPeriod(this@MainActivity, p); GrafarWidget.refreshAsync(this@MainActivity) }
+        }
+
         @JavascriptInterface
         fun nativeLog(): String = Log.get(this@MainActivity)
 
@@ -166,6 +187,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cleanupUpdate()
+        pendingOpen = intent?.getStringExtra("open")
         @Suppress("DEPRECATION")
         window.statusBarColor = 0xFF000000.toInt()
         @Suppress("DEPRECATION")
