@@ -417,10 +417,11 @@ async function hist(i){
 }
 function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;L('detail '+cur.s);ivSel=null;renderDet();$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart()}
 function closeDet(){$('#det').classList.remove('on','fs');document.body.style.overflow=''}
+function closeSheet(sh){sh.classList.remove('on');if(sh.id==='add'&&S.addW){S.addW=false;grafarOpen('widget')}}
 window.grafarBack=()=>{const d=$('#det');
   if(d.classList.contains('fs')){d.classList.remove('fs');setTimeout(()=>draw(),50);return true}
   if(d.classList.contains('on')){closeDet();return true}
-  const sh=document.querySelector('.sheet.on');if(sh){sh.classList.remove('on');return true}
+  const sh=document.querySelector('.sheet.on');if(sh){closeSheet(sh);return true}
   if(S.favOnly){S.favOnly=false;render();return true}
   return false};
 function renderDet(){const q=qOf(cur)||{};
@@ -533,7 +534,7 @@ document.addEventListener('click',e=>{const t=e.target;
   else if(t.closest('[data-tr]')){const x=S.trend[+t.closest('[data-tr]').dataset.tr];const id='crypto:'+x.id;
     if(S.items.some(i=>i.id===id))openDet(id);else{addItem({t:'crypto',s:String(x.s).toUpperCase(),n:x.n,cg:x.id})}}
   else if(t.closest('.cd')&&!W)openDet(t.closest('.cd').dataset.id);
-  else if(t.dataset.close!==undefined||t.classList.contains('sheet'))t.closest('.sheet').classList.remove('on');
+  else if(t.dataset.close!==undefined||t.classList.contains('sheet'))closeSheet(t.closest('.sheet'));
   else if(t.dataset.upgo!==undefined){if(!$('#set').classList.contains('on'))$('#menuB').click();const g=$('#uGo');if(g)g.disabled=true;doUpdate()}
   else if(t.dataset.upskip!==undefined){save('updSkip',S.upd.n);render()}
 });
