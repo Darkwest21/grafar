@@ -68,6 +68,8 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .up{color:var(--up)}.down{color:var(--down)}
 .d1{position:absolute;left:50%;bottom:1px;font-size:9px;color:var(--mut);transform:translateX(-50%)}
 .msg{padding:14px;border:1px dashed var(--line);border-radius:14px;color:var(--mut);margin:12px 0;font-size:14px}
+.ci{width:28px;height:28px;padding:0;margin-left:6px;border:1.5px solid currentColor;border-radius:50%;background:transparent;color:var(--mut);font:italic 700 14px/1 Georgia,serif;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;cursor:pointer}
+#clL p{margin:14px 0 4px}#clL p:first-child{margin-top:4px}#clL ul{margin:0;padding-left:20px}#clL li{color:var(--mut);margin:2px 0}
 .verf{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 2px 4px;color:var(--mut);font-size:14px}
 .upd{background:#1d2a1f;border:1px solid #2e5a3a;border-radius:16px;padding:12px 14px;margin-bottom:10px}
 .updS{display:flex;align-items:center;gap:8px;background:#1d2a1f;border:1px solid #2e5a3a;border-radius:12px;padding:6px 6px 6px 12px;margin-bottom:8px;font-size:14px}.updS span{flex:1}.updS .btn{padding:6px 12px;min-height:0;font-size:14px}
@@ -143,7 +145,6 @@ body.w .wh{display:flex}
 <div id="ptr">Pusť pro obnovení</div>
 <div class="wh"><span>Grafář</span><span id="wU"></span></div>
 <main>
-  <div id="updBox"></div>
   <div class="stats" id="stats">
     <div><div class="lb">Krypto kap.</div><div class="big" id="sCap">–</div><div class="sm" id="sCapC"></div></div>
     <div><div class="lb">Objem 24h</div><div class="big" id="sVol">–</div><div class="sm sub">krypto celkem</div></div>
@@ -155,8 +156,6 @@ body.w .wh{display:flex}
   <div class="sub" id="lastU" style="margin:0 2px 8px"></div>
   <div class="tabs" id="tabs"></div>
   <div id="list"><div class="msg">Načítám ceny…</div></div>
-  <div class="verf"><span id="verT">Grafář</span><button class="btn gh" id="verB">⟳ Zkontrolovat aktualizaci</button></div>
-  <p class="sub" id="verM"></p>
   <p class="sub">Data: CoinGecko, Twelve Data, kurzy ECB (Frankfurter), index strachu alternative.me.</p>
 </main>
 
@@ -187,6 +186,12 @@ body.w .wh{display:flex}
     <select id="rf"><option value="0">Vypnuto</option><option value="60">Každou minutu</option><option value="300">Každých 5 minut</option></select></div>
   <p class="sub">Zlato a stříbro bez placeného zdroje = tokeny PAXG a KAG, cenu kovu kopírují jen přibližně.</p>
   <div class="acts"><button class="btn" id="saveS">Uložit</button><button class="btn gh" data-close>Zavřít</button></div>
+  <div class="verf"><span><span id="verT">Grafář</span> <button class="ci" id="clB" aria-label="Co je nového" title="Co je nového">i</button></span></div>
+</div></div>
+<div class="sheet" id="cl"><div class="pane">
+  <h2>Co je nového</h2>
+  <div id="clL"></div>
+  <div class="acts"><button class="btn gh" data-close>Zavřít</button></div>
 </div></div>
 <div class="sheet" id="wset"><div class="pane">
   <h2>Nastavení widgetu <button class="ib" id="wAdd" aria-label="Přidat položku" style="font-size:30px;color:#f2b33d">+</button></h2>
@@ -371,12 +376,12 @@ function renderUpd(){
   $('#uInfo').textContent=APP?'Máš verzi '+curBuild()+'. Nové verze se stahují z GitHubu, bez účtu a bez serveru. Seznam a nastavení zůstanou.':'Vzhled a funkce webu se aktualizují samy. Aktualizace se týká jen aplikace pro Android.';
   const nw=updNew();$('#menuB').classList.toggle('dot',nw);
   const g=$('#uGo');if(g){g.hidden=!nw;g.disabled=!!(S.updT&&Date.now()-S.updT<60000);g.textContent='Stáhnout a aktualizovat na verzi '+(S.upd?.n||'')+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'')}
-  $('#updBox').innerHTML=nw&&load('updSkip',0)!==S.upd.n?`<div class="updS"><span>Nová verze ${esc(S.upd.n)}</span><button class="btn" data-upgo>Aktualizovat</button><button class="btn gh" data-upskip aria-label="Skrýt">✕</button></div>`:'';
+
 }
 function doUpdate(){if(!S.upd)return;if(S.updT&&Date.now()-S.updT<60000){if(APP&&APP.openDownloads)APP.openDownloads();return}S.updT=Date.now();L('aktualizace na '+S.upd.n);
   if(APP&&APP.installUpdate){updMsg('Stahuji novou verzi…');APP.installUpdate(S.upd.url)}
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
-function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);['#uMsg','#verM'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
+function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;
 function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<20*3600000)return;checkUpdate().then(render).catch(()=>{})}
 
@@ -417,7 +422,7 @@ async function hist(i){
 }
 function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;L('detail '+cur.s);ivSel=null;renderDet();$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart()}
 function closeDet(){$('#det').classList.remove('on','fs');document.body.style.overflow=''}
-function closeSheet(sh){sh.classList.remove('on');if(sh.id==='add'&&S.addW){S.addW=false;grafarOpen('widget')}}
+function closeSheet(sh){sh.classList.remove('on');if(sh.id==='cl'){$('#menuB').click();return}if(sh.id==='add'&&S.addW){S.addW=false;grafarOpen('widget')}}
 window.grafarBack=()=>{const d=$('#det');
   if(d.classList.contains('fs')){d.classList.remove('fs');setTimeout(()=>draw(),50);return true}
   if(d.classList.contains('on')){closeDet();return true}
@@ -548,6 +553,23 @@ $('#favB').onclick=()=>{S.favOnly=!S.favOnly;render()};
 $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').value=S.rf;$('#set').classList.add('on')};
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
+const CHLOG=[
+ ['31','11. 12. 2026',['Poznámky k verzím: malé „i“ u čísla verze dole v Menu','Nabídka aktualizace už jen v Menu, úvodní obrazovka je čistá']],
+ ['30','11. 12. 2026',['Zavření hledání z Nastavení widgetu vrací zpět do Nastavení widgetu','Po přepnutí období ve widgetu ještě 0,2 s pojistka proti klepnutí']],
+ ['29','11. 12. 2026',['Tlačítko + v Nastavení widgetu je vedle nadpisu']],
+ ['27','11. 12. 2026',['Přepínač období ve widgetu ukáže ⏳ a během načítání nebere další klepnutí','+ přesunuto z widgetu do Nastavení widgetu']],
+ ['26','11. 12. 2026',['Tenké čáry mezi položkami ve widgetu','Období Y (rok) ve widgetu i v nastavení','Okna se otevírají s animací']],
+ ['25','11. 12. 2026',['Oprava aktualizace: stažený soubor se už nesmaže před instalací','Po stažení se otevřou Stažené soubory, v Menu tlačítko Otevřít stažené']],
+ ['24','11. 12. 2026',['Ve widgetu ⚙: Nastavení widgetu s pořadím přetažením a vypínači','Ve widgetu přepínač období H / D / W / M']],
+ ['23','10. 12. 2026',['Ikony a celé názvy ve widgetu','Klepnutí na widget už neotevírá aplikaci']],
+ ['22','10. 12. 2026',['Krypto ve widgetu se záložním zdrojem a posledními známými cenami','Výrazné tlačítko ⟳ s točícím se kolečkem','⚠ Hlášení problémů v Menu']],
+ ['21','10. 12. 2026',['Aktualizace přímo v Menu, stažení přes systémové Stažené a smazání po instalaci']],
+ ['18','10. 12. 2026',['Graf: Max a Min, tečka přesně na čáře, funkční objem, plošší průběh']],
+ ['13–17','10. 12. 2026',['Ikony akcií, 1H a 7D u akcií, kompaktní seznam','Tlačítko Zpět vrací o krok, ne z aplikace']],
+ ['8','9. 12. 2026',['Detail grafu přes celou obrazovku: rozsahy 1H–MAX, intervaly 1m–1wk, svíčky, objem']],
+ ['7','9. 12. 2026',['Ceny akcií a ETF bez klíče, posun prstem po grafu, ruční obnova']]];
+function clSheet(){$('#clL').innerHTML=CHLOG.map(([v,d,it])=>`<p><b>Verze ${esc(v)}</b> <small class="sub">${esc(d)}</small></p><ul>${it.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('');$('#set').classList.remove('on');$('#cl').classList.add('on')}
+$('#clB').onclick=clSheet;
 const chk=async()=>{updMsg('Kontroluji…');try{await checkUpdate();render();
   updMsg(!APP?'Poslední verze aplikace: '+S.upd.n+'. Web máš vždy nejnovější.':updNew()?'Je k dispozici nová verze '+S.upd.n+'.':'Máš nejnovější verzi.');
   if(updNew()){save('updSkip',0);render()}}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
@@ -581,7 +603,7 @@ $('#wList').onchange=e=>{if(e.target.matches('input'))saveWl()};
   const end=()=>{if(!el)return;el.style.transform='';el.classList.remove('drag');el=null;if(moved){L('widget pořadí změněno');saveWl()}};
   W.addEventListener('pointerup',end);W.addEventListener('pointercancel',end)})();
 if(APP&&APP.openDownloads){$('#uDl').hidden=false;$('#uDl').onclick=()=>{L('otevřít stažené');APP.openDownloads()}}
-$('#uChk').onclick=chk;$('#verB').onclick=chk;
+$('#uChk').onclick=chk;
 $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
