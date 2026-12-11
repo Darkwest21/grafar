@@ -96,6 +96,58 @@ object Alarms {
         } catch (e: Exception) { null }
     }
 
+    /* změna v % za libovolnou dobu (v hodinách): krypto z CoinGecko market_chart, jinak Yahoo */
+    private fun changeHrs(o: JSONObject, hrs: Double): Double? {
+        val secs = (hrs * 3600).toLong()
+        val cg = o.optString("cg").takeIf { it.isNotBlank() && it != "null" }
+        if (cg != null) try {
+            val days = Math.max(1L, Math.ceil(hrs / 24.0).toLong() + 1)
+            val (code, body) = Data.http("https://api.coingecko.com/api/v3/coins/" + enc(cg) + "/market_chart?vs_currency=usd&days=" + days)
+            if (code in 200..299) {
+                val a = JSONObject(body).getJSONArray("prices")
+                if (a.length() > 1) {
+                    val last = a.getJSONArray(a.length() - 1)
+                    val target = last.getLong(0) - secs * 1000
+                    var base = Double.NaN
+                    for (i in 0 until a.length()) { val x = a.getJSONArray(i); if (x.getLong(0) > target) break; base = x.getDouble(1) }
+                    if (base.isNaN()) base = a.getJSONArray(0).getDouble(1)
+                    if (base > 0) return (last.getDouble(1) / base - 1) * 100
+                }
+            }
+        } catch (e: Exception) { }
+        val s = o.optString("s")
+        val sym = when {
+            cg != null -> when (s.uppercase()) { "XAU" -> "GC=F"; "XAG" -> "SI=F"; else -> s.uppercase() + "-USD" }
+            else -> (o.optString("yf").takeIf { it.isNotBlank() && it != "null" } ?: o.optString("td").substringBefore(":"))
+        }
+        val q = when {
+            secs <= 24 * 3600L -> "range=5d&interval=15m"
+            secs <= 7 * 86400L -> "range=1mo&interval=1h"
+            secs <= 150 * 86400L -> "range=6mo&interval=1d"
+            secs <= 4 * 365 * 86400L -> "range=5y&interval=1d"
+            else -> "range=max&interval=1wk"
+        }
+        return try {
+            val (code, body) = Data.http("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(sym) + "?" + q)
+            if (code !in 200..299) return null
+            val r = JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0)
+            val p = r.getJSONObject("meta").getDouble("regularMarketPrice")
+            val ts = r.getJSONArray("timestamp")
+            val cl = r.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).getJSONArray("close")
+            val target = ts.getLong(ts.length() - 1) - secs
+            var base = Double.NaN
+            for (i in 0 until ts.length()) { if (ts.getLong(i) > target) break; if (!cl.isNull(i)) base = cl.getDouble(i) }
+            if (base.isNaN()) for (i in 0 until cl.length()) if (!cl.isNull(i)) { base = cl.getDouble(i); break }
+            if (base > 0) (p / base - 1) * 100 else null
+        } catch (e: Exception) { null }
+    }
+
+    private fun hrsText(h: Double): String {
+        if (h >= 24 && h % 24 == 0.0) { val d = (h / 24).toLong(); return "$d " + (if (d == 1L) "den" else if (d in 2..4) "dny" else "dní") }
+        val n = if (h % 1 == 0.0) h.toLong().toString() else String.format(Locale("cs", "CZ"), "%.1f", h)
+        return "$n " + (if (h == 1.0) "hodinu" else if (h in 2.0..4.0 && h % 1 == 0.0) "hodiny" else "hodin")
+    }
+
     /* změna v % za období h/d/w/m/y */
     private fun change(o: JSONObject, win: String): Double? {
         val cg = o.optString("cg").takeIf { it.isNotBlank() && it != "null" }
@@ -135,14 +187,15 @@ object Alarms {
         val cache = HashMap<String, Double?>()
         for (o in todo) {
             if (o.optString("kind") == "c") {
-                val ch = change(o, o.optString("win", "d")) ?: continue
+                val hrs = o.optDouble("hrs")
+                val ch = (if (!hrs.isNaN() && hrs > 0) changeHrs(o, hrs) else change(o, o.optString("win", "d"))) ?: continue
                 val pct = o.optDouble("pct")
                 val up = o.optString("dir") == "a"
                 if (pct.isNaN()) continue
                 if ((up && ch >= pct) || (!up && ch <= -pct)) {
                     val id = o.optString("id")
                     markFired(c, id)
-                    val wl = when (o.optString("win")) { "h" -> "hodinu"; "w" -> "týden"; "m" -> "měsíc"; "y" -> "rok"; else -> "den" }
+                    val wl = if (!hrs.isNaN() && hrs > 0) hrsText(hrs) else when (o.optString("win")) { "h" -> "hodinu"; "w" -> "týden"; "m" -> "měsíc"; "y" -> "rok"; else -> "den" }
                     val chs = String.format(Locale("cs", "CZ"), "%+.1f %%", ch)
                     Log.add(c, "alarm: ${o.optString("s")} změna $chs za $wl")
                     notify(c, id.hashCode(), "${o.optString("s")} ${if (up) "stoupl" else "klesl"} o ${String.format(Locale("cs", "CZ"), "%.1f %%", Math.abs(ch))} za $wl",

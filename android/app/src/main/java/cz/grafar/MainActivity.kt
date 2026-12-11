@@ -71,6 +71,14 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun checkAlarmsNow() {
+            Thread {
+                try { Alarms.check(this@MainActivity) } catch (e: Exception) { }
+                runOnUiThread { web.evaluateJavascript("window.grafarFired&&grafarFired()", null) }
+            }.start()
+        }
+
+        @JavascriptInterface
         fun alarmsFired(): String = Alarms.firedJson(this@MainActivity)
 
         @JavascriptInterface
