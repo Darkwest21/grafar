@@ -39,7 +39,8 @@ class GrafarWidget : AppWidgetProvider() {
                     val t0 = System.currentTimeMillis()
                     Log.add(context, if (manual) "widget: obnova klepnutím" else "widget: automatická obnova")
                     update(context.applicationContext, if (manual) (if (a == ACTION_PERIOD) t0 + 600 else t0) else 0L)
-                    if (a == ACTION_PERIOD) Data.prefs(context).edit().putLong("perLock", 0L).commit()
+                    // po zobrazení nového písmena ještě 0,4 s klepnutí nebrat
+                    if (a == ACTION_PERIOD) Data.prefs(context).edit().putLong("perLock", System.currentTimeMillis() - 8000 + 400).commit()
                 } finally {
                     pending.finish()
                 }
