@@ -19,9 +19,10 @@ class GrafarWidget : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         val a = intent.action
         if (a == ACTION_PERIOD) {
-            val order = listOf("h", "d", "w", "m")
+            val order = listOf("h", "d", "w", "m", "y")
             val cur = Data.period(context)
             Data.setPeriod(context, order[(order.indexOf(cur) + 1) % order.size])
+            perFlash(context.applicationContext)
             Log.add(context, "widget: období " + Data.period(context))
         }
         if (a == AppWidgetManager.ACTION_APPWIDGET_UPDATE || a == AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED || a == ACTION_REFRESH || a == ACTION_PERIOD) {
@@ -68,6 +69,19 @@ class GrafarWidget : AppWidgetProvider() {
         }
 
         /* okamžitá odezva po klepnutí: točící se kolečko a „Načítám…“ */
+        /* písmeno se hned přepne a krátce zezlátne, ať je vidět, že klepnutí prošlo */
+        fun perFlash(c: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(c)
+                val ids = mgr.getAppWidgetIds(ComponentName(c, GrafarWidget::class.java))
+                val v = RemoteViews(c.packageName, R.layout.widget)
+                v.setTextViewText(R.id.per, perLabel(Data.period(c)))
+                v.setInt(R.id.per, "setBackgroundResource", R.drawable.widget_per_on)
+                v.setTextColor(R.id.per, Color.parseColor("#111111"))
+                mgr.partiallyUpdateAppWidget(ids, v)
+            } catch (e: Exception) { }
+        }
+
         fun busy(c: Context) {
             try {
                 val mgr = AppWidgetManager.getInstance(c)
@@ -98,7 +112,7 @@ class GrafarWidget : AppWidgetProvider() {
             if (t0 > 0) { val d = 700 - (System.currentTimeMillis() - t0); if (d > 0) Thread.sleep(d) }
             val v = RemoteViews(c.packageName, R.layout.widget)
             v.removeAllViews(R.id.rows)
-            for (r in res.rows) {
+            for ((ri, r) in res.rows.withIndex()) {
                 val row = RemoteViews(c.packageName, R.layout.widget_row)
                 row.setTextViewText(R.id.sym, r.s)
                 row.setTextViewText(R.id.name, r.name ?: "")
@@ -113,6 +127,7 @@ class GrafarWidget : AppWidgetProvider() {
                 row.setTextViewText(R.id.price, fmt(r.price, res.cur))
                 row.setTextViewText(R.id.chg, pct(r.change))
                 row.setTextColor(R.id.chg, if ((r.change ?: 0.0) >= 0) Color.parseColor("#2FBF71") else Color.parseColor("#F0504A"))
+                row.setViewVisibility(R.id.div, if (ri == res.rows.size - 1) android.view.View.INVISIBLE else android.view.View.VISIBLE)
                 v.addView(R.id.rows, row)
             }
             val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
@@ -127,6 +142,12 @@ class GrafarWidget : AppWidgetProvider() {
                 Intent(c, GrafarWidget::class.java).setAction(ACTION_PERIOD),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             v.setTextViewText(R.id.per, perLabel(Data.period(c)))
+            v.setInt(R.id.per, "setBackgroundResource", R.drawable.widget_per)
+            v.setTextColor(R.id.per, Color.parseColor("#F2B33D"))
+            v.setOnClickPendingIntent(R.id.add, PendingIntent.getActivity(c, 4,
+                Intent(c, MainActivity::class.java).putExtra("open", "add")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             // ozubené kolečko otevře v aplikaci nastavení widgetu
             v.setOnClickPendingIntent(R.id.gear, PendingIntent.getActivity(c, 3,
                 Intent(c, MainActivity::class.java).putExtra("open", "widget")

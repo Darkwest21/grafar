@@ -46,7 +46,7 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun setWidgetPeriod(p: String) {
-            if (p in listOf("h", "d", "w", "m")) { Data.setPeriod(this@MainActivity, p); GrafarWidget.refreshAsync(this@MainActivity) }
+            if (p in listOf("h", "d", "w", "m", "y")) { Data.setPeriod(this@MainActivity, p); GrafarWidget.refreshAsync(this@MainActivity) }
         }
 
         @JavascriptInterface

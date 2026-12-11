@@ -61,13 +61,13 @@ object Data {
         if (o.has(k) && !o.isNull(k)) o.optString(k).takeIf { it.isNotBlank() } else null
 
     /* období změny ve widgetu: h = hodina, d = den, w = týden, m = měsíc */
-    fun period(c: Context): String = prefs(c).getString("per", "d")?.takeIf { it in listOf("h", "d", "w", "m") } ?: "d"
+    fun period(c: Context): String = prefs(c).getString("per", "d")?.takeIf { it in listOf("h", "d", "w", "m", "y") } ?: "d"
     fun setPeriod(c: Context, p: String) { prefs(c).edit().putString("per", p).apply() }
 
     private class YQ(val price: Double, val change: Double?, val cur: String)
 
     private fun yahoo(sym: String, per: String): YQ {
-        val q = when (per) { "h" -> "range=1d&interval=5m"; "w", "m" -> "range=3mo&interval=1d"; else -> "range=1d&interval=1d" }
+        val q = when (per) { "h" -> "range=1d&interval=5m"; "w", "m" -> "range=3mo&interval=1d"; "y" -> "range=2y&interval=1wk"; else -> "range=1d&interval=1d" }
         val (code, body) = http("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(sym) + "?" + q)
         if (code !in 200..299) throw Exception("HTTP $code")
         val r = JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0)
@@ -81,7 +81,7 @@ object Data {
         val ts = r.optJSONArray("timestamp") ?: return YQ(p, null, cur)
         val cl = r.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).optJSONArray("close") ?: return YQ(p, null, cur)
         val lastT = ts.getLong(ts.length() - 1)
-        val target = lastT - when (per) { "h" -> 3600L; "w" -> 7 * 86400L; else -> 30 * 86400L }
+        val target = lastT - when (per) { "h" -> 3600L; "w" -> 7 * 86400L; "y" -> 365 * 86400L; else -> 30 * 86400L }
         var base = Double.NaN
         for (i in 0 until ts.length()) {
             if (ts.getLong(i) > target) break
@@ -130,12 +130,12 @@ object Data {
         if (cgIds.isNotEmpty()) {
             try {
                 var u = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" +
-                    enc(cgIds.joinToString(",")) + "&price_change_percentage=1h,24h,7d,30d"
+                    enc(cgIds.joinToString(",")) + "&price_change_percentage=1h,24h,7d,30d,1y"
                 if (kCG.isNotBlank()) u += "&x_cg_demo_api_key=" + enc(kCG)
                 val a = JSONArray(get(u))
                 for (i in 0 until a.length()) {
                     val o = a.getJSONObject(i)
-                    val f = when (per) { "h" -> "price_change_percentage_1h_in_currency"; "w" -> "price_change_percentage_7d_in_currency"; "m" -> "price_change_percentage_30d_in_currency"; else -> "price_change_percentage_24h_in_currency" }
+                    val f = when (per) { "h" -> "price_change_percentage_1h_in_currency"; "w" -> "price_change_percentage_7d_in_currency"; "m" -> "price_change_percentage_30d_in_currency"; "y" -> "price_change_percentage_1y_in_currency"; else -> "price_change_percentage_24h_in_currency" }
                     val ch = if (o.has(f) && !o.isNull(f)) o.getDouble(f) else if (per == "d" && !o.isNull("price_change_percentage_24h")) o.getDouble("price_change_percentage_24h") else null
                     quotes["cg:" + o.getString("id")] = Pair(o.getDouble("current_price"), ch)
                 }
