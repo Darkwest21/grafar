@@ -36,6 +36,9 @@ class MainActivity : Activity() {
 
     inner class Bridge {
         @JavascriptInterface
+        fun openDownloads() { runOnUiThread { this@MainActivity.openDownloads() } }
+
+        @JavascriptInterface
         fun takeOpen(): String { val p = pendingOpen ?: ""; pendingOpen = null; return p }
 
         @JavascriptInterface
@@ -133,8 +136,18 @@ class MainActivity : Activity() {
             val dm = getSystemService(DownloadManager::class.java) ?: return false
             val pr = getSharedPreferences("upd", MODE_PRIVATE)
             val old = pr.getLong("id", -1L)
-            if (old >= 0) try { dm.remove(old) } catch (e: Exception) { }
             val target = Regex("apk-(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull() ?: (myVersion() + 1)
+            if (old >= 0) {
+                val st = dlStatus(dm, old)
+                // stejná verze už se stahuje nebo je stažená: nic nemazat, jen ji znovu nabídnout
+                if (pr.getLong("target", -1L) == target && (st == DownloadManager.STATUS_SUCCESSFUL || st == DownloadManager.STATUS_RUNNING || st == DownloadManager.STATUS_PENDING || st == DownloadManager.STATUS_PAUSED)) {
+                    Log.add(this, "aktualizace: verze $target už je stažená/stahuje se (stav $st), nestahuji znovu")
+                    if (st == DownloadManager.STATUS_SUCCESSFUL) downloaded() else Thread { watch(dm, old) }.start()
+                    return true
+                }
+                Log.add(this, "aktualizace: mažu staré stažení id $old (stav $st)")
+                try { dm.remove(old) } catch (e: Exception) { }
+            }
             val req = DownloadManager.Request(Uri.parse(url))
                 .setTitle("Grafář – aktualizace (verze $target)")
                 .setDescription("Klepni a dej Instalovat / Aktualizovat")
@@ -143,6 +156,7 @@ class MainActivity : Activity() {
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "grafar-$target.apk")
             val id = dm.enqueue(req)
             pr.edit().putLong("id", id).putLong("target", target).apply()
+            Log.add(this, "aktualizace: stahuji verzi $target (id $id), mám ${myVersion()}")
             jsMsg("Stahuji novou verzi…")
             Thread { watch(dm, id) }.start()
             true
@@ -160,10 +174,14 @@ class MainActivity : Activity() {
                     val tot = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
                     when (st) {
                         DownloadManager.STATUS_SUCCESSFUL -> {
-                            jsMsg("Staženo. Klepni nahoře na oznámení „Grafář – aktualizace“ a dej Aktualizovat. Soubor se po instalaci sám smaže.")
+                            Log.add(this, "aktualizace: staženo (id $id)")
+                            downloaded()
                             return
                         }
-                        DownloadManager.STATUS_FAILED -> { jsMsg("Stažení se nepovedlo. Zkus to znovu."); return }
+                        DownloadManager.STATUS_FAILED -> {
+                            Log.add(this, "aktualizace: stažení selhalo, důvod " + c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON)))
+                            jsMsg("Stažení se nepovedlo. Zkus to znovu."); return
+                        }
                         else -> if (tot > 0) jsMsg("Stahuji novou verzi… " + (done * 100 / tot) + " %")
                     }
                 }
@@ -172,12 +190,31 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun dlStatus(dm: DownloadManager, id: Long): Int = try {
+        dm.query(DownloadManager.Query().setFilterById(id))?.use { c ->
+            if (c.moveToFirst()) c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) else -1
+        } ?: -1
+    } catch (e: Exception) { -1 }
+
+    /* Hotovo: otevře systémový seznam Stažených, kde uživatel klepne na soubor a nainstaluje ho. */
+    private fun downloaded() {
+        jsMsg("Staženo. Otevírám Stažené soubory: klepni na grafar-…apk a dej Aktualizovat. (Nebo klepni na oznámení nahoře.) Soubor se smaže až po instalaci.")
+        runOnUiThread { openDownloads() }
+    }
+
+    fun openDownloads() {
+        try {
+            startActivity(Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) { Log.add(this, "aktualizace: nelze otevřít Stažené: " + e.message) }
+    }
+
     private fun cleanupUpdate() {
         try {
             val pr = getSharedPreferences("upd", MODE_PRIVATE)
             val id = pr.getLong("id", -1L)
             if (id < 0) return
             if (myVersion() >= pr.getLong("target", Long.MAX_VALUE)) {
+                Log.add(this, "aktualizace: verze ${myVersion()} nainstalována, mažu stažený soubor (id $id)")
                 getSystemService(DownloadManager::class.java)?.remove(id)
                 pr.edit().clear().apply()
             }
