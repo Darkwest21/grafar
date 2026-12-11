@@ -96,6 +96,30 @@ object Alarms {
         } catch (e: Exception) { null }
     }
 
+    /* změna v % za období h/d/w/m/y */
+    private fun change(o: JSONObject, win: String): Double? {
+        val cg = o.optString("cg").takeIf { it.isNotBlank() && it != "null" }
+        val s = o.optString("s")
+        if (cg != null) {
+            try {
+                val (code, body) = Data.http("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&price_change_percentage=1h,24h,7d,30d,1y&ids=" + enc(cg))
+                if (code in 200..299) {
+                    val a = JSONArray(body)
+                    if (a.length() > 0) {
+                        val f = when (win) { "h" -> "1h"; "w" -> "7d"; "m" -> "30d"; "y" -> "1y"; else -> "24h" }
+                        val x = a.getJSONObject(0).optDouble("price_change_percentage_${f}_in_currency")
+                        if (!x.isNaN()) return x
+                    }
+                }
+            } catch (e: Exception) { }
+        }
+        val sym = when {
+            cg != null -> when (s.uppercase()) { "XAU" -> "GC=F"; "XAG" -> "SI=F"; else -> s.uppercase() + "-USD" }
+            else -> (o.optString("yf").takeIf { it.isNotBlank() && it != "null" } ?: o.optString("td").substringBefore(":"))
+        }
+        return try { Data.yahoo(sym, win).change } catch (e: Exception) { null }
+    }
+
     fun check(c: Context) {
         val a = list(c)
         val f = fired(c)
@@ -110,6 +134,22 @@ object Alarms {
         }
         val cache = HashMap<String, Double?>()
         for (o in todo) {
+            if (o.optString("kind") == "c") {
+                val ch = change(o, o.optString("win", "d")) ?: continue
+                val pct = o.optDouble("pct")
+                val up = o.optString("dir") == "a"
+                if (pct.isNaN()) continue
+                if ((up && ch >= pct) || (!up && ch <= -pct)) {
+                    val id = o.optString("id")
+                    markFired(c, id)
+                    val wl = when (o.optString("win")) { "h" -> "hodinu"; "w" -> "týden"; "m" -> "měsíc"; "y" -> "rok"; else -> "den" }
+                    val chs = String.format(Locale("cs", "CZ"), "%+.1f %%", ch)
+                    Log.add(c, "alarm: ${o.optString("s")} změna $chs za $wl")
+                    notify(c, id.hashCode(), "${o.optString("s")} ${if (up) "stoupl" else "klesl"} o ${String.format(Locale("cs", "CZ"), "%.1f %%", Math.abs(ch))} za $wl",
+                        "Hranice byla ${if (up) "+" else "−"}${String.format(Locale("cs", "CZ"), "%.1f", pct)} %" + (o.optString("n").takeIf { it.isNotBlank() && it != "null" }?.let { " · $it" } ?: ""))
+                }
+                continue
+            }
             val key = o.optString("cg") + "|" + o.optString("td") + "|" + o.optString("yf") + "|" + o.optString("s")
             val u = cache.getOrPut(key) { usd(c, o, rates) } ?: continue
             val cur = o.optString("cur", "USD")

@@ -64,9 +64,9 @@ object Data {
     fun period(c: Context): String = prefs(c).getString("per", "d")?.takeIf { it in listOf("h", "d", "w", "m", "y") } ?: "d"
     fun setPeriod(c: Context, p: String) { prefs(c).edit().putString("per", p).apply() }
 
-    private class YQ(val price: Double, val change: Double?, val cur: String)
+    class YQ(val price: Double, val change: Double?, val cur: String)
 
-    private fun yahoo(sym: String, per: String): YQ {
+    fun yahoo(sym: String, per: String): YQ {
         val q = when (per) { "h" -> "range=1d&interval=5m"; "w", "m" -> "range=3mo&interval=1d"; "y" -> "range=2y&interval=1wk"; else -> "range=1d&interval=1d" }
         val (code, body) = http("https://query1.finance.yahoo.com/v8/finance/chart/" + enc(sym) + "?" + q)
         if (code !in 200..299) throw Exception("HTTP $code")
