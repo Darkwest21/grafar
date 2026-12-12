@@ -652,6 +652,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['43','12. 12. 2026',['Widget: cena s měnou nad procenty, větší a čitelnější písmo']],
  ['42','12. 12. 2026',['Pojistky proti divokému klepání: ⟳ a období ve widgetu, obnova cen, kontrola a stažení aktualizace, přidání widgetu, alarmy','Widget i alarmy se načítají vždy jen jednou najednou']],
  ['40','12. 12. 2026',['Widget: název, čas a tlačítko ⟳ jsou dole, ⚙ a období nahoře','Nastavení widgetu: plovoucí Uložit vpravo dole jen při úpravě, bez tlačítka Hotovo']],
  ['39','12. 12. 2026',['Hledání podle značení z XTB (ALE.PL, GNS.PL) najde polské akcie','Loga u akcií i v našeptávači, logo Niewiadów','Polský zlotý (PLN) mezi měnami widgetu','Nastavení widgetu: tlačítko Uložit, které se ukáže při úpravě']],
