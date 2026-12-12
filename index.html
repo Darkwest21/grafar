@@ -83,7 +83,8 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 #alB{color:#f2b33d;position:relative}#alN{position:absolute;top:5px;right:3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#f2b33d;color:#111;font:700 11px/17px system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px var(--bg)}
 .nsel{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid #f2b33d;border-radius:14px;padding:8px 10px;margin:4px 0 10px}.nsel:empty{display:none}.nsel .lg{flex:0 0 auto}.nsel .wn{flex:1;min-width:0}.nsel .wn small{display:block;color:#8b949e}.nsel .np{text-align:right;font-weight:700}.nsel .np small{display:block;font-weight:400}
 #nR .res{padding:8px 4px}
-.rt{margin-left:auto;font-size:11px;color:#8b949e;border:1px solid var(--line);border-radius:8px;padding:1px 6px;white-space:nowrap}
+.res .rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.rp{white-space:nowrap;font-weight:700;font-size:14px;text-align:right}.rp small{display:block;font-weight:400;color:#8b949e;font-size:11px}
+.rt{margin-left:6px;font-size:11px;color:#8b949e;border:1px solid var(--line);border-radius:8px;padding:1px 6px;white-space:nowrap}
 .alf{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.alf select,.alf input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 7px;min-height:44px;font-size:16px;color:var(--ink)}.alf input{width:9em;flex:1}
 .al{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0}.al span{flex:1}.al.done{opacity:.5}.al button{background:none;border:0;color:#8b949e;font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
 .bell{color:#f2b33d;font-size:12px;margin-left:4px}
@@ -170,7 +171,7 @@ body.w .wh{display:flex}
 <div id="det"><div id="detP"></div></div>
 <div class="sheet" id="add"><div class="pane">
   <h2>Hledat a přidat</h2>
-  <div class="fld"><label for="aQ">Název nebo zkratka</label><input id="aQ" placeholder="např. bitcoin, Apple, SPY"></div>
+  <div class="fld"><label for="aQ">Název nebo zkratka</label><input id="aQ" placeholder="např. bitcoin, Apple, CD Projekt"></div>
   <div id="aR"></div>
   <div class="acts"><button class="btn gh" data-close>Zavřít</button></div>
 </div></div>
@@ -344,9 +345,17 @@ function spark(sp,up){if(!sp||sp.length<2)return '';const mn=Math.min(...sp),mx=
   const c=up?'#3ccf7c':'#f0504a';
   return `<svg class="bg" viewBox="0 0 100 64" preserveAspectRatio="none"><path d="M0,64L${pts.join('L')}L100,64Z" fill="${c}" fill-opacity=".13"/><path d="M${pts.join('L')}" fill="none" stroke="${c}" stroke-opacity=".35" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`}
 
+/* loga: US akcie podle tickeru (parqet, FMP), polské (Varšava, .WA) přes favicon webu firmy */
+const PLD={CDR:'cdprojekt.com',ALE:'allegro.eu',PKN:'orlen.pl',PKO:'pkobp.pl',PZU:'pzu.pl',KGH:'kghm.com',LPP:'lpp.com',DNP:'grupadino.pl',PEO:'pekao.com.pl',SPL:'santander.pl',MBK:'mbank.pl',
+  CPS:'cyfrowypolsat.pl',KRU:'kruk.eu',OPL:'orange.pl',PCO:'pepco.eu',JSW:'jsw.pl',ALR:'aliorbank.pl',BDX:'budimex.pl',LBW:'lubawa.com.pl',PGE:'gkpge.pl',TPE:'tauron.pl',CCC:'ccc.eu',
+  TEN:'tensquaregames.com','11B':'11bitstudios.com',PLW:'playway.com',ZAB:'zabkagroup.com',XTB:'xtb.com',ACP:'asseco.com',ENA:'enea.pl',ATT:'grupaazoty.com',BFT:'benefitsystems.pl',DOM:'domdevelopment.com.pl',ZMT:'zmt.tarnow.pl',ULG:'ultimate-games.com',CRJ:'creepyjar.com',HUG:'huuuge.com'};
+function stockLogo(i){const sym=String(i.yf||i.td||i.s).toUpperCase(),b=sym.split(/[.:]/)[0];
+  if(/\.WA$|:WSE$|:GPW$/.test(sym)){const d=PLD[b];return d?['https://www.google.com/s2/favicons?domain='+d+'&sz=128']:[]}
+  if(/\.[A-Z]{1,3}$/.test(sym))return [];
+  return ['https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png','https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png']}
 function logo(i,q){if(q&&q.img)return `<img src="${esc(q.img)}" alt="${esc(i.s.slice(0,4))}">`;
-  if(i.t==='stock'||i.t==='etf'){const b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase();
-    return `<img src="https://assets.parqet.com/logos/symbol/${encodeURIComponent(b)}?format=png" data-f="https://financialmodelingprep.com/image-stock/${encodeURIComponent(b)}.png" alt="${esc(i.s.slice(0,4))}" onerror="if(this.dataset.f){this.src=this.dataset.f;this.dataset.f=''}else{this.replaceWith(document.createTextNode(this.alt))}">`}
+  if(i.t==='stock'||i.t==='etf'){const u=stockLogo(i),a=esc(String(i.s).split('.')[0].slice(0,4));if(!u.length)return a;
+    return `<img src="${esc(u[0])}" data-f="${esc(u[1]||'')}" alt="${a}" onerror="if(this.dataset.f){this.src=this.dataset.f;this.dataset.f=''}else{this.replaceWith(document.createTextNode(this.alt))}">`}
   if(i.t==='metal')return i.s==='XAU'?'Au':i.s==='XAG'?'Ag':esc(i.s.slice(0,4));
   return esc(i.s.slice(0,4))}
 function order(){return [...S.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0))}
@@ -385,7 +394,7 @@ async function refresh(){if(busy)return;busy=true;$('#rfB')?.classList.add('spin
 if(APP){$('#appW').hidden=false;$('#apkL').hidden=true;$('#pinW').onclick=()=>APP.pinWidget()}
 function wItems(){const wl=load('wl',null);if(!wl)return order().map(i=>({i,on:true}));const m=new Map(S.items.map(i=>[i.id,i])),out=[];
   wl.forEach(x=>{const i=m.get(x.id);if(i){out.push({i,on:x.on!==false});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true}));return out}
-function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>x.i).map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?'https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png':null,img2:st?'https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png':null}})}))}catch(e){}}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>x.i).map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
@@ -464,8 +473,8 @@ let nT,nRes=[];
 async function nSearch(){const q=$('#nQ').value.trim(),R=$('#nR');if(!q){R.innerHTML='';return}const ql=q.toLowerCase();
   const own=S.items.filter(i=>(i.s+' '+(i.n||'')).toLowerCase().includes(ql)).map(i=>({own:1,...i}));
   const draw=ext=>{nRes=[...own,...ext.filter(r=>!S.items.some(i=>i.id===r.t+':'+(r.cg||r.td)))].slice(0,12);const TL={crypto:'Krypto',stock:'Akcie',etf:'ETF',metal:'Kov'};
-    R.innerHTML=nRes.map((r,k)=>`<div class="res" data-k="${k}"><span><b>${esc(r.s)}</b> · ${esc(r.n||'')}</span><span class="rt">${r.own?'v seznamu':TL[r.t]||''}</span></div>`).join('')||(ext.length?'':'<div class="sub">Hledám…</div>')};
-  draw([]);if(q.length<2)return;const ext=await searchAll(q);if(q!==$('#nQ').value.trim())return;draw(ext);if(!nRes.length)R.innerHTML='<div class="sub">Nic nenalezeno.</div>'}
+    R.innerHTML=nRes.map((r,k)=>resRow(r,k,TL)).join('')||(ext.length?'':'<div class="sub">Hledám…</div>')};
+  draw([]);if(q.length<2)return;const ext=await searchAll(q);if(q!==$('#nQ').value.trim())return;draw(ext);if(!nRes.length)R.innerHTML='<div class="sub">Nic nenalezeno.</div>';else fillPrices(nRes,R)}
 function addAlarm(){const it=nItem;if(!it){$('#nQ').focus();return}
   const base={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),iid:it.id,s:it.s,n:it.n,cg:it.cg,td:it.td,yf:it.yf,cur:S.cur};let a;
   if(nK==='c'){const pct=parseFloat(String($('#cP').value).replace(',','.'));if(!(pct>0)){$('#cP').focus();return}const n=parseFloat(String($('#cN').value).replace(',','.'));if(!(n>0)){$('#cN').focus();$('#aM').textContent='Zadej, za kolik hodin nebo dní.';return}a={...base,kind:'c',dir:$('#cDir').value,pct,hrs:n*+$('#cU').value}}
@@ -583,20 +592,24 @@ let st;
 $('#aQ').addEventListener('input',()=>{clearTimeout(st);st=setTimeout(search,400)});
 function addItem(r){r.id=r.t+':'+(r.cg||r.td);if(!S.items.some(i=>i.id===r.id)){S.items.push(r);save('items',S.items);L('přidáno '+r.s)}$('#add').classList.remove('on');refresh();if(S.addW){S.addW=false;grafarOpen('widget')}}
 async function searchAll(q){const cr=j(cgBase+'/search?query='+encodeURIComponent(q)+cgQ()).then(d=>(d.coins||[]).slice(0,8).map(c=>({t:'crypto',s:c.symbol.toUpperCase(),n:c.name,cg:c.id,img:c.thumb}))).catch(()=>[]);
-  const st=(NAT?nj('https://query2.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q)+'&quotesCount=15&newsCount=0').then(d=>(d.quotes||[]).filter(x=>x.quoteType==='ETF'||x.quoteType==='EQUITY').slice(0,10).map(x=>({t:x.quoteType==='ETF'?'etf':'stock',s:x.symbol,n:(x.shortname||x.longname||x.symbol)+' ('+(x.exchDisp||x.exchange||'')+')',td:x.symbol,yf:x.symbol})))
+  const st=(NAT?nj('https://query2.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q)+'&quotesCount=20&newsCount=0').then(d=>(d.quotes||[]).filter(x=>x.quoteType==='ETF'||x.quoteType==='EQUITY').slice(0,12).map(x=>({t:x.quoteType==='ETF'?'etf':'stock',s:x.symbol,n:(x.shortname||x.longname||x.symbol)+' ('+(x.exchDisp||x.exchange||'')+')',td:x.symbol,yf:x.symbol})))
     :j('https://api.twelvedata.com/symbol_search?symbol='+encodeURIComponent(q)+(S.kTD?'&apikey='+encodeURIComponent(S.kTD):'')).then(d=>(d.data||[]).filter(x=>/etf|fund|stock/i.test(x.instrument_type)).slice(0,10).map(x=>({t:/etf|fund/i.test(x.instrument_type)?'etf':'stock',s:x.symbol,n:x.instrument_name+' ('+x.exchange+')',td:x.symbol+(x.country&&x.country!=='United States'?':'+x.exchange:'')})))).catch(()=>[]);
   const [a,b]=await Promise.all([cr,st]);const ql=q.toLowerCase(),sc=r=>(r.s.toLowerCase()===ql?0:r.s.toLowerCase().startsWith(ql)?1:2);return [...a,...b].sort((x,y)=>sc(x)-sc(y))}
+/* ceny k návrhům v našeptávači */
+const pCache={};
+async function fillPrices(list,box){const cg=list.filter(r=>r.cg&&!r.own),stx=list.filter(r=>!r.cg&&!r.own&&(r.yf||r.td));
+  const put=(r,usd,cur,raw)=>{const e=box.querySelector('[data-pk="'+list.indexOf(r)+'"]');if(!e)return;e.innerHTML=usd==null||isNaN(usd)?'–':fmt(conv(usd))+(cur&&cur!=='USD'&&cur!==S.cur&&raw!=null?'<small>'+esc(nf({maximumFractionDigits:2}).format(raw)+' '+cur)+'</small>':'')};
+  if(cg.length){try{const ids=[...new Set(cg.map(r=>r.cg))].filter(x=>!(x in pCache));if(ids.length){const d=await j(cgBase+'/simple/price?vs_currencies=usd&ids='+ids.join(',')+cgQ());ids.forEach(x=>pCache[x]=d[x]?d[x].usd:null)}}catch(e){}
+    cg.forEach(r=>put(r,pCache[r.cg]))}
+  if(NAT)await Promise.all(stx.slice(0,12).map(async r=>{const sym=r.yf||r.td;try{if(!(sym in pCache)){const y=yParse(await nj(yUrl(sym,'1d','1d')));pCache[sym]={u:y.m.regularMarketPrice*y.k,c:y.m.currency,raw:y.m.regularMarketPrice}}
+      const x=pCache[sym];put(r,x.u,x.c,x.raw)}catch(e){put(r,null)}}));
+  else stx.forEach(r=>put(r,null))}
+const resRow=(r,k,TL)=>`<div class="res" data-k="${k}">${r.img?`<img src="${esc(r.img)}" alt="">`:''}<span class="rn"><b>${esc(r.s)}</b> · ${esc(r.n||'')}</span><span class="rp" data-pk="${k}">${r.own?(()=>{const q=qOf(r);return q&&q.p!=null?fmt(conv(q.p)):'–'})():'…'}</span><span class="rt">${r.own?'v seznamu':TL[r.t]||''}</span></div>`;
 async function search(){const q=$('#aQ').value.trim(),R=$('#aR');if(q.length<2){R.innerHTML='';return}
-  R.innerHTML='<div class="sub">Hledám…</div>';const my=q;
-  const cr=j(cgBase+'/search?query='+encodeURIComponent(q)+cgQ()).then(d=>(d.coins||[]).slice(0,8).map(c=>({t:'crypto',s:c.symbol.toUpperCase(),n:c.name,cg:c.id,img:c.thumb}))).catch(()=>[]);
-  const st=(NAT?nj('https://query2.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q)+'&quotesCount=15&newsCount=0').then(d=>(d.quotes||[]).filter(x=>x.quoteType==='ETF'||x.quoteType==='EQUITY').slice(0,10).map(x=>({t:x.quoteType==='ETF'?'etf':'stock',s:x.symbol,n:(x.shortname||x.longname||x.symbol)+' ('+(x.exchDisp||x.exchange||'')+')',td:x.symbol,yf:x.symbol})))
-    :j('https://api.twelvedata.com/symbol_search?symbol='+encodeURIComponent(q)+(S.kTD?'&apikey='+encodeURIComponent(S.kTD):'')).then(d=>(d.data||[]).filter(x=>/etf|fund|stock/i.test(x.instrument_type)).slice(0,10).map(x=>({t:/etf|fund/i.test(x.instrument_type)?'etf':'stock',s:x.symbol,n:x.instrument_name+' ('+x.exchange+')',td:x.symbol+(x.country&&x.country!=='United States'?':'+x.exchange:'')})))).catch(()=>[]);
-  const [a,b]=await Promise.all([cr,st]);if(my!==$('#aQ').value.trim())return;
-  const ql=q.toLowerCase(),sc=r=>(r.s.toLowerCase()===ql?0:r.s.toLowerCase().startsWith(ql)?1:2);
-  const res=[...a,...b].sort((x,y)=>sc(x)-sc(y));const TL={crypto:'Krypto',stock:'Akcie',etf:'ETF'};
-  R.innerHTML=res.map((r,k)=>`<div class="res" data-k="${k}">${r.img?`<img src="${esc(r.img)}" alt="">`:''}<span><b>${esc(r.s)}</b> · ${esc(r.n)}</span><span class="rt">${TL[r.t]}</span></div>`).join('')||'<div class="sub">Nic nenalezeno.</div>';
+  R.innerHTML='<div class="sub">Hledám…</div>';const res=await searchAll(q);if(q!==$('#aQ').value.trim())return;const TL={crypto:'Krypto',stock:'Akcie',etf:'ETF'};
+  R.innerHTML=res.map((r,k)=>resRow(r,k,TL)).join('')||'<div class="sub">Nic nenalezeno.</div>';
   R.onclick=e=>{const el=e.target.closest('.res');if(!el)return;const r={...res[+el.dataset.k]};delete r.img;addItem(r)};
-}
+  fillPrices(res,R)}
 
 /* events */
 document.addEventListener('click',e=>{const t=e.target;
@@ -620,6 +633,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['35','12. 12. 2026',['Našeptávač ukazuje u každého návrhu aktuální cenu','Polské akcie z varšavské burzy (.WA) s logy firem']],
  ['34','12. 12. 2026',['Alarm na změnu v %: vlastní doba v hodinách nebo dnech','Výběr položky v alarmu přes hledání s našeptávačem, i nové položky','U vybrané položky je vidět aktuální cena a změna za den']],
  ['33','12. 12. 2026',['Žlutý zvoneček s počtem alarmů v horní liště','Nový typ alarmu: změna o zadané % za hodinu, den, týden, měsíc nebo rok','Hledání jen pod lupou: krypto, akcie i ETF najednou s našeptávačem']],
  ['32','12. 12. 2026',['🔔 Cenové alarmy: hranice nad / pod, oznámení']],
