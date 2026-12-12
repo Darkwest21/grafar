@@ -131,14 +131,14 @@ class GrafarWidget : AppWidgetProvider() {
                 } else {
                     row.setTextViewText(R.id.badge, r.badge)
                 }
-                row.setTextViewText(R.id.price, fmt(r.price, res.cur))
+                row.setTextViewText(R.id.price, fmt(r.price, r.cur))
                 row.setTextViewText(R.id.chg, pct(r.change))
                 row.setTextColor(R.id.chg, if ((r.change ?: 0.0) >= 0) Color.parseColor("#2FBF71") else Color.parseColor("#F0504A"))
                 row.setViewVisibility(R.id.div, if (ri == res.rows.size - 1) android.view.View.INVISIBLE else android.view.View.VISIBLE)
                 v.addView(R.id.rows, row)
             }
             val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-            v.setTextViewText(R.id.info, (if (res.error != null) "⚠ " else "") + time + " · " + res.cur)
+            v.setTextViewText(R.id.info, (if (res.error != null) "⚠ " else "") + time + (if (res.rows.map { it.cur }.distinct().size == 1 && res.rows.isNotEmpty()) " · " + res.rows[0].cur else ""))
 
             // klepnutí na widget aplikaci neotevírá (uživatel se uklikával); funguje jen tlačítko ⟳
             val refresh = PendingIntent.getBroadcast(c, 1,

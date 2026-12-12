@@ -92,6 +92,8 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .wr{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid var(--line);border-radius:14px;padding:6px 8px;margin-bottom:6px;user-select:none;-webkit-user-select:none}
 .wr.drag{position:relative;z-index:2;border-color:#f2b33d;box-shadow:0 6px 20px #000a;opacity:.95}.wr.off{opacity:.45}
 .wr .wgrip{touch-action:none;cursor:grab;font-size:22px;color:#8b949e;padding:6px 8px}.wr .lg{flex:0 0 auto}.wr .wn{flex:1;min-width:0}.wr .wn small{display:block;color:#8b949e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcur{display:flex;flex-wrap:wrap;gap:4px 14px}.wcur .chk{min-height:36px}
+.wr .wc{background:#2a2414;border:1px solid #f2b33d;color:#f2b33d;border-radius:8px;font:700 12px system-ui,sans-serif;padding:5px 6px;min-width:44px;cursor:pointer}.wr .wc.flip{animation:pop .3s}
 .wr .wnum{width:20px;color:#8b949e;font-size:13px;text-align:right}.wr input{width:22px;height:22px;accent-color:#f2b33d}#repT{width:100%;height:52vh;background:#000;color:#cfd6dd;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;overflow:auto}.pane h3{margin:18px 0 4px;font-size:17px}
 .sub{color:var(--mut);font-size:13px}
 .fig{position:relative;height:250px;margin:12px 0}
@@ -221,6 +223,9 @@ body.w .wh{display:flex}
   <h3>Změna za</h3>
   <div class="seg" id="wPer"><button data-per="h"><b>H</b>hodina</button><button data-per="d"><b>D</b>den</button><button data-per="w"><b>W</b>týden</button><button data-per="m"><b>M</b>měsíc</button><button data-per="y"><b>Y</b>rok</button></div>
   <p class="sub">Ve widgetu se dá přepínat i klepnutím na písmeno vedle ozubeného kolečka. Během načítání ukáže ⏳ a další klepnutí nebere.</p>
+  <h3>Měny ve widgetu</h3>
+  <p class="sub">Klepnutím na měnu u položky níže ji přepneš. Přepíná se jen mezi měnami, které tu zaškrtneš.</p>
+  <div id="wCur" class="wcur"></div>
   <h3>Pořadí</h3>
   <p class="sub">Přetáhni položku za ≡ na jiné místo. Vypínačem ji ve widgetu schováš. Widget ukáže tolik řádků, kolik se do něj vejde.</p>
   <div id="wList"></div>
@@ -394,9 +399,10 @@ async function refresh(){if(busy)return;busy=true;$('#rfB')?.classList.add('spin
 
 /* native app bridge + updates (stejně jako v Receptáři: GitHub Releases) */
 if(APP){$('#appW').hidden=false;$('#apkL').hidden=true;$('#pinW').onclick=()=>APP.pinWidget()}
-function wItems(){const wl=load('wl',null);if(!wl)return order().map(i=>({i,on:true}));const m=new Map(S.items.map(i=>[i.id,i])),out=[];
-  wl.forEach(x=>{const i=m.get(x.id);if(i){out.push({i,on:x.on!==false});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true}));return out}
-function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>x.i).map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
+const WCUR=['CZK','EUR','USD','GBP','PLN','CHF'];const wCurs=()=>load('wCurs',['CZK','EUR','USD']);
+function wItems(){const wl=load('wl',null);if(!wl)return order().map(i=>({i,on:true,cur:'USD'}));const m=new Map(S.items.map(i=>[i.id,i])),out=[];
+  wl.forEach(x=>{const i=m.get(x.id);if(i){out.push({i,on:x.on!==false,cur:x.cur||'USD'});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true,cur:'USD'}));return out}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>({...x.i,_c:x.cur})).map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {cur:i._c,s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
@@ -637,6 +643,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['38','12. 12. 2026',['Ve widgetu má každá položka svou měnu (výchozí USD), přepíná se klepnutím v Nastavení widgetu','V Nastavení widgetu si zaškrtneš, mezi kterými měnami se přepíná']],
  ['37','12. 12. 2026',['Nastavení widgetu otevřené z widgetu: Zpět i Hotovo tě vrátí na plochu k widgetu']],
  ['35','12. 12. 2026',['Našeptávač ukazuje u každého návrhu aktuální cenu','Polské akcie z varšavské burzy (.WA) s logy firem, včetně Niewiadów (GNS)']],
  ['34','12. 12. 2026',['Alarm na změnu v %: vlastní doba v hodinách nebo dnech','Výběr položky v alarmu přes hledání s našeptávačem, i nové položky','U vybrané položky je vidět aktuální cena a změna za den']],
@@ -683,8 +690,9 @@ $('#repC').onclick=async()=>{const t=$('#repT').value;let ok=false;try{if(APP&&A
 $('#repX').onclick=()=>{LOG.length=0;save('log',LOG);$('#repT').value=repText();$('#repM').textContent='Záznam aplikace vymazán.'};
 function renderWset(){const per=APP&&APP.widgetPeriod?APP.widgetPeriod():load('wPer','d');
   document.querySelectorAll('#wPer button').forEach(b=>b.classList.toggle('on',b.dataset.per===per));
-  let n=0;$('#wList').innerHTML=wItems().map(x=>{const i=x.i;return `<div class="wr${x.on?'':' off'}" data-id="${esc(i.id)}"><span class="wgrip" aria-label="Přesunout">≡</span><span class="wnum">${x.on?++n:''}</span><span class="lg">${logo(i,qOf(i))}</span><span class="wn"><b>${esc(i.s)}</b><small>${esc(i.n||'')}</small></span><input type="checkbox" ${x.on?'checked':''} aria-label="Zobrazit ve widgetu"></div>`}).join('')}
-function saveWl(){save('wl',[...document.querySelectorAll('#wList .wr')].map(r=>({id:r.dataset.id,on:r.querySelector('input').checked})));syncApp();renderWset()}
+  const wc=wCurs();$('#wCur').innerHTML=WCUR.map(c=>`<label class="chk wcc"><input type="checkbox" value="${c}" ${wc.includes(c)?'checked':''}> ${c}</label>`).join('');
+  let n=0;$('#wList').innerHTML=wItems().map(x=>{const i=x.i;return `<div class="wr${x.on?'':' off'}" data-id="${esc(i.id)}"><span class="wgrip" aria-label="Přesunout">≡</span><span class="wnum">${x.on?++n:''}</span><span class="lg">${logo(i,qOf(i))}</span><span class="wn"><b>${esc(i.s)}</b><small>${esc(i.n||'')}</small></span><button class="wc" data-wc="${esc(x.cur)}" aria-label="Měna ve widgetu">${esc(x.cur)}</button><input type="checkbox" ${x.on?'checked':''} aria-label="Zobrazit ve widgetu"></div>`}).join('')}
+function saveWl(){save('wl',[...document.querySelectorAll('#wList .wr')].map(r=>({id:r.dataset.id,on:r.querySelector('input').checked,cur:r.querySelector('.wc').dataset.wc})));syncApp();renderWset()}
 window.grafarOpen=(p,fw)=>{if(fw)S.fromW=true;if(p==='add'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.addW=true;$('#add').classList.add('on');setTimeout(()=>$('#aQ').focus(),300);L('otevřeno přidání z nastavení widgetu');return}
   if(p==='widget'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();renderWset();$('#wset').classList.add('on');L('otevřeno nastavení widgetu')}};
 $('#wsetB').onclick=()=>grafarOpen('widget');
@@ -692,6 +700,9 @@ $('#wAdd').onclick=()=>grafarOpen('add');
 $('#wDone').onclick=()=>{$('#wset').classList.remove('on');if(S.fromW&&APP&&APP.leave){S.fromW=false;APP.leave()}};
 $('#wPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;save('wPer',b.dataset.per);if(APP&&APP.setWidgetPeriod)APP.setWidgetPeriod(b.dataset.per);L('widget období '+b.dataset.per);renderWset()};
 $('#wList').onchange=e=>{if(e.target.matches('input'))saveWl()};
+$('#wList').addEventListener('click',e=>{const b=e.target.closest('.wc');if(!b)return;const l=wCurs();const n=l[(l.indexOf(b.dataset.wc)+1)%l.length]||'USD';b.dataset.wc=n;b.textContent=n;b.classList.remove('flip');void b.offsetWidth;b.classList.add('flip');L('widget měna '+b.closest('.wr').dataset.id+' '+n);saveWl()});
+$('#wCur').onchange=()=>{const l=[...document.querySelectorAll('#wCur input:checked')].map(x=>x.value);if(!l.length){renderWset();return}save('wCurs',l);
+  const wl=load('wl',null);if(wl){wl.forEach(x=>{if(x.cur&&!l.includes(x.cur))x.cur=l.includes('USD')?'USD':l[0]});save('wl',wl)}syncApp();renderWset()};
 (()=>{let el=null,y0=0,moved=false;const W=$('#wList');
   W.addEventListener('pointerdown',e=>{const h=e.target.closest(".wgrip");if(!h)return;el=h.closest('.wr');y0=e.clientY;moved=false;el.classList.add('drag');try{h.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
   W.addEventListener('pointermove',e=>{if(!el)return;let dy=e.clientY-y0;

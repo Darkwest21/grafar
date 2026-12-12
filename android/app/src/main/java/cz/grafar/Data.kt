@@ -7,8 +7,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-data class Item(val s: String, val cg: String?, val td: String?, val yf: String?, val n: String?, val t: String?, val img: String?, val img2: String?)
-data class Row(val s: String, val price: Double?, val change: Double?, val name: String? = null, val logo: android.graphics.Bitmap? = null, val badge: String = "")
+data class Item(val s: String, val cg: String?, val td: String?, val yf: String?, val n: String?, val t: String?, val img: String?, val img2: String?, val cur: String? = null)
+data class Row(val s: String, val price: Double?, val change: Double?, val name: String? = null, val logo: android.graphics.Bitmap? = null, val badge: String = "", val cur: String = "USD")
 data class Result(val cur: String, val rows: List<Row>, val error: String?)
 
 object Data {
@@ -103,7 +103,7 @@ object Data {
         val kCG = cfg.optString("kCG", "")
         val arr = cfg.optJSONArray("items") ?: JSONArray()
         val items = (0 until arr.length()).map { arr.getJSONObject(it) }
-            .map { Item(it.optString("s", "?"), opt(it, "cg"), opt(it, "td"), opt(it, "yf"), opt(it, "n"), opt(it, "t"), opt(it, "img"), opt(it, "img2")) }
+            .map { Item(it.optString("s", "?"), opt(it, "cg"), opt(it, "td"), opt(it, "yf"), opt(it, "n"), opt(it, "t"), opt(it, "img"), opt(it, "img2"), opt(it, "cur")) }
             .take(max)
         val errors = mutableListOf<String>()
 
@@ -177,7 +177,8 @@ object Data {
         val rows = items.map { i ->
             val q = quotes[if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)]
             val badge = when (i.s.uppercase()) { "XAU" -> "Au"; "XAG" -> "Ag"; else -> i.s.take(4) }
-            Row(i.s, q?.first?.times(rate), q?.second, i.n, if (i.t == "metal") null else Logos.get(c, i.img, i.img2), badge)
+            val rc = i.cur ?: cur
+            Row(i.s, q?.first?.times(usdRates[rc] ?: Double.NaN), q?.second, i.n, if (i.t == "metal") null else Logos.get(c, i.img, i.img2), badge, rc)
         }
         return Result(cur, rows, if (errors.isEmpty()) null else errors.joinToString(", "))
     }
