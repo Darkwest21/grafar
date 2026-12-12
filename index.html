@@ -348,7 +348,9 @@ function spark(sp,up){if(!sp||sp.length<2)return '';const mn=Math.min(...sp),mx=
 /* loga: US akcie podle tickeru (parqet, FMP), polské (Varšava, .WA) přes favicon webu firmy */
 const PLD={CDR:'cdprojekt.com',ALE:'allegro.eu',PKN:'orlen.pl',PKO:'pkobp.pl',PZU:'pzu.pl',KGH:'kghm.com',LPP:'lpp.com',DNP:'grupadino.pl',PEO:'pekao.com.pl',SPL:'santander.pl',MBK:'mbank.pl',
   CPS:'cyfrowypolsat.pl',KRU:'kruk.eu',OPL:'orange.pl',PCO:'pepco.eu',JSW:'jsw.pl',ALR:'aliorbank.pl',BDX:'budimex.pl',LBW:'lubawa.com.pl',PGE:'gkpge.pl',TPE:'tauron.pl',CCC:'ccc.eu',
-  TEN:'tensquaregames.com','11B':'11bitstudios.com',PLW:'playway.com',ZAB:'zabkagroup.com',XTB:'xtb.com',ACP:'asseco.com',ENA:'enea.pl',ATT:'grupaazoty.com',BFT:'benefitsystems.pl',DOM:'domdevelopment.com.pl',ZMT:'zmt.tarnow.pl',ULG:'ultimate-games.com',CRJ:'creepyjar.com',HUG:'huuuge.com'};
+  TEN:'tensquaregames.com','11B':'11bitstudios.com',PLW:'playway.com',ZAB:'zabkagroup.com',XTB:'xtb.com',ACP:'asseco.com',ENA:'enea.pl',ATT:'grupaazoty.com',BFT:'benefitsystems.pl',DOM:'domdevelopment.com.pl',ZMT:'zmt.tarnow.pl',ULG:'ultimate-games.com',CRJ:'creepyjar.com',HUG:'huuuge.com',GNS:'niewiadow.pl'};
+/* polské firmy, které Yahoo nemusí najít podle názvu */
+const PLA=[['niewiad','GNS.WA','Niewiadów PGM'],['cd projekt','CDR.WA','CD Projekt'],['cdprojekt','CDR.WA','CD Projekt'],['allegro','ALE.WA','Allegro.eu'],['ten square','TEN.WA','Ten Square Games'],['lubawa','LBW.WA','Lubawa'],['orlen','PKN.WA','Orlen'],['kghm','KGH.WA','KGHM']];
 function stockLogo(i){const sym=String(i.yf||i.td||i.s).toUpperCase(),b=sym.split(/[.:]/)[0];
   if(/\.WA$|:WSE$|:GPW$/.test(sym)){const d=PLD[b];return d?['https://www.google.com/s2/favicons?domain='+d+'&sz=128']:[]}
   if(/\.[A-Z]{1,3}$/.test(sym))return [];
@@ -594,7 +596,9 @@ function addItem(r){r.id=r.t+':'+(r.cg||r.td);if(!S.items.some(i=>i.id===r.id)){
 async function searchAll(q){const cr=j(cgBase+'/search?query='+encodeURIComponent(q)+cgQ()).then(d=>(d.coins||[]).slice(0,8).map(c=>({t:'crypto',s:c.symbol.toUpperCase(),n:c.name,cg:c.id,img:c.thumb}))).catch(()=>[]);
   const st=(NAT?nj('https://query2.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q)+'&quotesCount=20&newsCount=0').then(d=>(d.quotes||[]).filter(x=>x.quoteType==='ETF'||x.quoteType==='EQUITY').slice(0,12).map(x=>({t:x.quoteType==='ETF'?'etf':'stock',s:x.symbol,n:(x.shortname||x.longname||x.symbol)+' ('+(x.exchDisp||x.exchange||'')+')',td:x.symbol,yf:x.symbol})))
     :j('https://api.twelvedata.com/symbol_search?symbol='+encodeURIComponent(q)+(S.kTD?'&apikey='+encodeURIComponent(S.kTD):'')).then(d=>(d.data||[]).filter(x=>/etf|fund|stock/i.test(x.instrument_type)).slice(0,10).map(x=>({t:/etf|fund/i.test(x.instrument_type)?'etf':'stock',s:x.symbol,n:x.instrument_name+' ('+x.exchange+')',td:x.symbol+(x.country&&x.country!=='United States'?':'+x.exchange:'')})))).catch(()=>[]);
-  const [a,b]=await Promise.all([cr,st]);const ql=q.toLowerCase(),sc=r=>(r.s.toLowerCase()===ql?0:r.s.toLowerCase().startsWith(ql)?1:2);return [...a,...b].sort((x,y)=>sc(x)-sc(y))}
+  const [a,b]=await Promise.all([cr,st]);const ql=q.toLowerCase(),sc=r=>(r.s.toLowerCase()===ql?0:r.s.toLowerCase().startsWith(ql)?1:2);
+  const pl=PLA.filter(x=>ql.includes(x[0])||x[0].startsWith(ql)&&ql.length>=4).map(x=>({t:'stock',s:x[1],n:x[2]+' (Varšava)',td:x[1],yf:x[1]})).filter(x=>!b.some(y=>y.s===x.s));
+  return [...pl,...[...a,...b].sort((x,y)=>sc(x)-sc(y))]}
 /* ceny k návrhům v našeptávači */
 const pCache={};
 async function fillPrices(list,box){const cg=list.filter(r=>r.cg&&!r.own),stx=list.filter(r=>!r.cg&&!r.own&&(r.yf||r.td));
@@ -633,7 +637,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
- ['35','12. 12. 2026',['Našeptávač ukazuje u každého návrhu aktuální cenu','Polské akcie z varšavské burzy (.WA) s logy firem']],
+ ['35','12. 12. 2026',['Našeptávač ukazuje u každého návrhu aktuální cenu','Polské akcie z varšavské burzy (.WA) s logy firem, včetně Niewiadów (GNS)']],
  ['34','12. 12. 2026',['Alarm na změnu v %: vlastní doba v hodinách nebo dnech','Výběr položky v alarmu přes hledání s našeptávačem, i nové položky','U vybrané položky je vidět aktuální cena a změna za den']],
  ['33','12. 12. 2026',['Žlutý zvoneček s počtem alarmů v horní liště','Nový typ alarmu: změna o zadané % za hodinu, den, týden, měsíc nebo rok','Hledání jen pod lupou: krypto, akcie i ETF najednou s našeptávačem']],
  ['32','12. 12. 2026',['🔔 Cenové alarmy: hranice nad / pod, oznámení']],
