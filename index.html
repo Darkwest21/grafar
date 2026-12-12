@@ -651,6 +651,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['40','12. 12. 2026',['Widget: název, čas a tlačítko ⟳ jsou dole, ⚙ a období nahoře']],
  ['39','12. 12. 2026',['Hledání podle značení z XTB (ALE.PL, GNS.PL) najde polské akcie','Loga u akcií i v našeptávači, logo Niewiadów','Polský zlotý (PLN) mezi měnami widgetu','Nastavení widgetu: tlačítko Uložit, které se ukáže při úpravě']],
  ['38','12. 12. 2026',['Ve widgetu má každá položka svou měnu (výchozí USD), přepíná se klepnutím v Nastavení widgetu','V Nastavení widgetu si zaškrtneš, mezi kterými měnami se přepíná']],
  ['37','12. 12. 2026',['Nastavení widgetu otevřené z widgetu: Zpět i Hotovo tě vrátí na plochu k widgetu']],

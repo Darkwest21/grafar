@@ -106,7 +106,7 @@ class GrafarWidget : AppWidgetProvider() {
             return try {
                 val o = mgr.getAppWidgetOptions(ids[0])
                 val h = maxOf(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0), o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0))
-                if (h <= 0) 8 else ((h - 56) / 38).coerceIn(2, 12)
+                if (h <= 0) 8 else ((h - 90) / 38).coerceIn(2, 12)
             } catch (e: Exception) { 8 }
         }
 
