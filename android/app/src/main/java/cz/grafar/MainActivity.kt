@@ -60,6 +60,34 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun log(msg: String) = Log.add(this@MainActivity, "app: " + msg.take(250))
 
+        /* import do portfolia: výběr screenshotů přes systémový výběr fotek (bez oprávnění), text čte ML Kit přímo v telefonu */
+        @JavascriptInterface
+        fun pickShots() {
+            runOnUiThread {
+                try {
+                    val i = if (android.os.Build.VERSION.SDK_INT >= 33) Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
+                        .putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX, 10)
+                    else Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    startActivityForResult(i, 71)
+                } catch (e: Exception) {
+                    Log.add(this@MainActivity, "import: výběr obrázků chyba " + e.message)
+                    web.evaluateJavascript("window.grafarOcr&&grafarOcr(null," + JSONObject.quote("Výběr obrázků se nepodařilo otevřít") + ")", null)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun pickFile() {
+            runOnUiThread {
+                try {
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                        .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/csv", "text/comma-separated-values", "text/plain", "application/vnd.ms-excel", "application/octet-stream")), 72)
+                } catch (e: Exception) {
+                    web.evaluateJavascript("window.grafarFile&&grafarFile(null,null," + JSONObject.quote("Výběr souboru se nepodařilo otevřít") + ")", null)
+                }
+            }
+        }
+
         @JavascriptInterface
         fun copy(text: String): Boolean = try {
             val cm = getSystemService(android.content.ClipboardManager::class.java)
@@ -263,6 +291,60 @@ class MainActivity : Activity() {
                 pr.edit().clear().apply()
             }
         } catch (e: Exception) { }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != 71 && requestCode != 72) return
+        val uris = mutableListOf<Uri>()
+        data?.clipData?.let { cd -> for (k in 0 until cd.itemCount) uris.add(cd.getItemAt(k).uri) }
+        if (uris.isEmpty()) data?.data?.let { uris.add(it) }
+        if (resultCode != RESULT_OK || uris.isEmpty()) {
+            web.evaluateJavascript(if (requestCode == 71) "window.grafarOcr&&grafarOcr(null,'')" else "window.grafarFile&&grafarFile(null,null,'')", null)
+            return
+        }
+        if (requestCode == 72) {
+            Thread {
+                val js = try {
+                    val u = uris[0]
+                    var name = "soubor"
+                    contentResolver.query(u, null, null, null, null)?.use { c -> if (c.moveToFirst()) { val ix = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME); if (ix >= 0) name = c.getString(ix) ?: name } }
+                    val b = contentResolver.openInputStream(u)!!.use { it.readBytes() }
+                    if (b.size > 8_000_000) throw Exception("soubor je moc velký")
+                    "window.grafarFile&&grafarFile(" + JSONObject.quote(name) + "," + JSONObject.quote(android.util.Base64.encodeToString(b, android.util.Base64.NO_WRAP)) + ",null)"
+                } catch (e: Exception) {
+                    Log.add(this, "import: soubor chyba " + e.message)
+                    "window.grafarFile&&grafarFile(null,null," + JSONObject.quote("Soubor se nepodařilo načíst: " + e.message) + ")"
+                }
+                runOnUiThread { web.evaluateJavascript(js, null) }
+            }.start()
+            return
+        }
+        Thread {
+            val out = org.json.JSONArray()
+            var err: String? = null
+            val rec = com.google.mlkit.vision.text.TextRecognition.getClient(com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS)
+            for (u in uris.take(10)) {
+                try {
+                    val img = com.google.mlkit.vision.common.InputImage.fromFilePath(this, u)
+                    val res = com.google.android.gms.tasks.Tasks.await(rec.process(img))
+                    val lines = org.json.JSONArray()
+                    for (b in res.textBlocks) for (l in b.lines) {
+                        val r = l.boundingBox ?: continue
+                        lines.put(JSONObject().put("t", l.text).put("x", r.left).put("y", r.top).put("r", r.right).put("b", r.bottom))
+                    }
+                    out.put(JSONObject().put("w", img.width).put("h", img.height).put("lines", lines))
+                } catch (e: Exception) {
+                    Log.add(this, "import: OCR chyba " + e.message)
+                    err = "Některý obrázek se nepodařilo přečíst: " + e.message
+                }
+            }
+            try { rec.close() } catch (e: Exception) { }
+            Log.add(this, "import: přečteno " + out.length() + " obrázků")
+            val js = "window.grafarOcr&&grafarOcr(" + JSONObject.quote(out.toString()) + "," + (if (err == null) "null" else JSONObject.quote(err)) + ")"
+            runOnUiThread { web.evaluateJavascript(js, null) }
+        }.start()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

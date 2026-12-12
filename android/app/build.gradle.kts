@@ -14,6 +14,7 @@ android {
         versionCode = vc
         versionName = "1.0.$vc"
         buildConfigField("boolean", "SELF_UPDATE", selfUpdate.toString())
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
     signingConfigs {
         create("rel") {
@@ -44,4 +45,5 @@ android {
 dependencies {
     implementation("androidx.core:core:1.13.1")
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }
