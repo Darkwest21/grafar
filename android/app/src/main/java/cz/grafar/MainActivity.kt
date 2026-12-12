@@ -175,6 +175,24 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun exSave(ex: String, key: String, secret: String, pass: String) { Exch.save(this@MainActivity, ex, key, secret, pass) }
+        @JavascriptInterface
+        fun exClear(ex: String) { Exch.clear(this@MainActivity, ex) }
+        @JavascriptInterface
+        fun exHint(ex: String): String = if (Exch.has(this@MainActivity, ex)) Exch.keyHint(this@MainActivity, ex).ifBlank { "uložen" } else ""
+        @Volatile private var exBusy = false
+        @JavascriptInterface
+        fun exFetch(ex: String) {
+            if (exBusy) return
+            exBusy = true
+            Thread {
+                val r = try { Exch.balances(this@MainActivity, ex) } catch (e: Exception) { JSONObject().put("ok", false).put("err", "" + e.message).toString() }
+                exBusy = false
+                runOnUiThread { web.evaluateJavascript("window.grafarEx&&grafarEx(" + JSONObject.quote(ex) + "," + JSONObject.quote(r) + ")", null) }
+            }.start()
+        }
+
+        @JavascriptInterface
         fun canPin(): Boolean =
             getSystemService(AppWidgetManager::class.java)?.isRequestPinAppWidgetSupported == true
 
