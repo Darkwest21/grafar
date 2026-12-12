@@ -144,6 +144,7 @@ class GrafarWidget : AppWidgetProvider() {
                     row.setViewVisibility(R.id.badge, android.view.View.GONE)
                 } else {
                     row.setTextViewText(R.id.badge, r.badge)
+                    if (r.badge == "💼") row.setTextViewTextSize(R.id.badge, android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
                 }
                 row.setTextViewText(R.id.price, fmt(r.price, r.cur))
                 row.setTextViewText(R.id.chg, pct(r.change))

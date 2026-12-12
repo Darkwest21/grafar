@@ -94,7 +94,7 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .wr .wgrip{touch-action:none;cursor:grab;font-size:22px;color:#8b949e;padding:6px 8px}.wr .lg{flex:0 0 auto}.wr .wn{flex:1;min-width:0}.wr .wn small{display:block;color:#8b949e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wcur{display:flex;flex-wrap:wrap;gap:4px 14px}.wcur .chk{min-height:36px}
 .wr .wc{background:#2a2414;border:1px solid #f2b33d;color:#f2b33d;border-radius:8px;font:700 12px system-ui,sans-serif;padding:5px 6px;min-width:44px;cursor:pointer}.wr .wc.flip{animation:pop .3s}
-.hb{display:flex;align-items:center;gap:6px}.wr .wx{display:none;background:#3a1514;border:1px solid #f0504a;color:#f0504a;border-radius:50%;width:32px;height:32px;font:700 15px system-ui,sans-serif;cursor:pointer;flex:0 0 auto;animation:pop .25s}#wset.ed .wr .wx{display:block}#wset.ed .wr input{display:none}#wEd{transition:transform .2s}#wset.ed #wEd{transform:rotate(-20deg) scale(1.15);filter:drop-shadow(0 0 6px #f2b33d)}.wr.gone{transition:opacity .25s,transform .25s;opacity:0;transform:translateX(40px)}#wList{padding-bottom:60px}.wfab{position:sticky;bottom:12px;display:flex;justify-content:flex-end;pointer-events:none;margin-top:8px;height:0;overflow:visible}.wfab .btn{pointer-events:auto;transform:translateY(-100%);box-shadow:0 6px 20px #000c}.wsave{min-height:36px;padding:6px 14px;white-space:nowrap;animation:shu .25s}.wsave.ok{background:#2fbf71;color:#08140c;animation:pop .35s}
+.hb{display:flex;align-items:center;gap:6px}#pfs .pfc{background:var(--card);border-radius:18px;padding:12px 16px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}.pfc .pfr{text-align:right}.pfn{background:none;border:1px dashed var(--line);color:#f2b33d;border-radius:14px;width:100%;padding:9px;margin-bottom:10px;font:600 14px system-ui,sans-serif;cursor:pointer}.row2{display:flex;gap:8px;align-items:flex-end}.row2 input{flex:1;min-width:0}#pfV .tot{font-size:30px;font-weight:800}#pfV{margin:4px 0 10px}#pfCh{margin:10px 0}.pfsv{width:100%;height:150px;display:block;background:#0d0f12;border-radius:12px}.pfcs{margin-bottom:6px;font-weight:700}.ph{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}.ph .wn{flex:1;min-width:0}.ph .wn small{display:block;color:#8b949e}.ph .np{text-align:right;font-weight:700;white-space:nowrap}.ph .np small{display:block;font-weight:600;font-size:12px}.ph .pe{background:none;border:0;font-size:18px;cursor:pointer;padding:4px}.pedit{background:#15171a;border-radius:12px;padding:4px 10px 10px;margin:6px 0;animation:shu .25s}.pedit select{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:44px;color:var(--ink);padding:0 8px}#aPf h3{margin:10px 0 2px}.wr .wx{display:none;background:#3a1514;border:1px solid #f0504a;color:#f0504a;border-radius:50%;width:32px;height:32px;font:700 15px system-ui,sans-serif;cursor:pointer;flex:0 0 auto;animation:pop .25s}#wset.ed .wr .wx{display:block}#wset.ed .wr input{display:none}#wEd{transition:transform .2s}#wset.ed #wEd{transform:rotate(-20deg) scale(1.15);filter:drop-shadow(0 0 6px #f2b33d)}.wr.gone{transition:opacity .25s,transform .25s;opacity:0;transform:translateX(40px)}#wList{padding-bottom:60px}.wfab{position:sticky;bottom:12px;display:flex;justify-content:flex-end;pointer-events:none;margin-top:8px;height:0;overflow:visible}.wfab .btn{pointer-events:auto;transform:translateY(-100%);box-shadow:0 6px 20px #000c}.wsave{min-height:36px;padding:6px 14px;white-space:nowrap;animation:shu .25s}.wsave.ok{background:#2fbf71;color:#08140c;animation:pop .35s}
 .wr .wnum{width:20px;color:#8b949e;font-size:13px;text-align:right}.wr input{width:22px;height:22px;accent-color:#f2b33d}#repT{width:100%;height:52vh;background:#000;color:#cfd6dd;border:1px solid var(--line);border-radius:12px;padding:10px;font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;overflow:auto}.pane h3{margin:18px 0 4px;font-size:17px}
 .sub{color:var(--mut);font-size:13px}
 .fig{position:relative;height:250px;margin:12px 0}
@@ -163,7 +163,7 @@ body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{
     <div><div class="lb">Objem 24h</div><div class="big" id="sVol">–</div><div class="sm sub">krypto celkem</div></div>
     <div><div class="lb">Strach a chamtivost</div><div class="gauge"><i id="fgI" style="left:50%"></i></div><div class="sm sub" id="fgT">–</div></div>
   </div>
-  <div class="pf" id="pf" hidden><div><div class="lb">Moje portfolio</div><div class="big" id="pfV"></div></div><div class="sm" id="pfC"></div></div>
+  <div id="pfs"></div>
   <div class="sec"><h2>Trendy krypta</h2><span class="sub">podle CoinGecko</span></div>
   <div class="trend" id="trend"><div class="msg">Načítám…</div></div>
   <div class="sub" id="lastU" style="margin:0 2px 8px"></div>
@@ -176,6 +176,7 @@ body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{
 <div class="sheet" id="add"><div class="pane">
   <h2>Hledat a přidat</h2>
   <div class="fld"><label for="aQ">Název nebo zkratka</label><input id="aQ" placeholder="např. bitcoin, Apple, CD Projekt"></div>
+  <div id="aPf"></div>
   <div id="aR"></div>
   <div class="acts"><button class="btn gh" data-close>Zavřít</button></div>
 </div></div>
@@ -219,6 +220,19 @@ body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{
   <div id="aAll"></div>
   <p class="sub">Každý alarm upozorní jen jednou. Na pozadí telefon kontroluje ceny zhruba každých 15–30 minut, v otevřené aplikaci při každé obnově cen.</p>
   <div class="acts"><button class="btn gh" data-close>Zavřít</button></div>
+</div></div>
+<div class="sheet" id="pfS"><div class="pane">
+  <h2>💼 Portfolio</h2>
+  <div class="row2"><div class="fld" style="flex:1"><label for="pfN">Název</label><input id="pfN" maxlength="40"></div><div class="fld"><label for="pfCur">Měna</label><select id="pfCur"><option>CZK</option><option>EUR</option><option>USD</option><option>GBP</option><option>PLN</option><option>CHF</option></select></div></div>
+  <div id="pfV"></div>
+  <div class="seg" id="pfRg"><button data-r="1D"><b>1D</b>den</button><button data-r="7D"><b>7D</b>týden</button><button data-r="1M"><b>1M</b>měsíc</button><button data-r="1Y"><b>1Y</b>rok</button></div>
+  <div id="pfCh"></div>
+  <h3>Položky</h3>
+  <p class="sub">Vše se sečte a přepočítá do měny portfolia. Klepni na ✏️ a zadej množství, případně nákupní cenu v měně, ve které jsi kupoval.</p>
+  <div id="pfH"></div>
+  <div class="fld"><label for="pQ">Přidat položku</label><input id="pQ" placeholder="hledej např. bitcoin, Allegro, SPY"></div>
+  <div id="pR"></div>
+  <div class="acts"><button class="btn gh" data-close>Zavřít</button><button class="btn gh" id="pfDel" style="color:#f0504a">Smazat portfolio</button></div>
 </div></div>
 <div class="sheet" id="wset"><div class="pane">
   <h2>Nastavení widgetu <span class="hb"><button class="ib" id="wEd" aria-label="Upravit položky" style="font-size:22px;color:#f2b33d">✏️</button><button class="ib" id="wAdd" aria-label="Přidat položku" style="font-size:30px;color:#f2b33d">+</button></span></h2>
@@ -363,7 +377,7 @@ function stockLogo(i){const sym=String(i.yf||i.td||i.s).toUpperCase(),b=sym.spli
   if(/\.WA$|:WSE$|:GPW$/.test(sym)){const d=PLD[b];return d?['https://www.google.com/s2/favicons?domain='+d+'&sz=128']:[]}
   if(/\.[A-Z]{1,3}$/.test(sym))return [];
   return ['https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png','https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png']}
-function logo(i,q){if(q&&q.img)return `<img src="${esc(q.img)}" alt="${esc(i.s.slice(0,4))}">`;
+function logo(i,q){if(i.t==='pf')return '<span style="font-size:18px">💼</span>';if(q&&q.img)return `<img src="${esc(q.img)}" alt="${esc(i.s.slice(0,4))}">`;
   if(i.t==='stock'||i.t==='etf'){const u=stockLogo(i),a=esc(String(i.s).split('.')[0].slice(0,4));if(!u.length)return a;
     return `<img src="${esc(u[0])}" data-f="${esc(u[1]||'')}" alt="${a}" onerror="if(this.dataset.f){this.src=this.dataset.f;this.dataset.f=''}else{this.replaceWith(document.createTextNode(this.alt))}">`}
   if(i.t==='metal')return i.s==='XAU'?'Au':i.s==='XAG'?'Ag':esc(i.s.slice(0,4));
@@ -378,16 +392,14 @@ function render(){
   $('#trend').innerHTML=S.trend.length?S.trend.map((t,k)=>`<div class="tc" data-tr="${k}"><span class="rk">#${k+1}</span>${t.img?`<img src="${esc(t.img)}" alt="">`:''}
     <b>${esc(t.n)}</b><div class="sub">${esc(String(t.s).toUpperCase())}${t.rk?' · pořadí '+esc(t.rk):''}</div>
     <div class="ft"><span>${fmt(conv(t.p))}</span><span class="pill ${cls(t.c)}">${pct(t.c)}</span></div></div>`).join(''):'<div class="msg">Trendy se nepodařilo načíst.</div>';
-  let tot=0,tot0=0,has=false;
-  S.items.forEach(i=>{const q=qOf(i);if(i.qty&&q){has=true;const v=conv(q.p)*i.qty;tot+=v;tot0+=v/(1+(q.c||0)/100)}});
-  $('#pf').hidden=!has;if(has){$('#pfV').textContent=fmt(tot);$('#pfC').className='sm '+cls(tot-tot0);$('#pfC').textContent=pct((tot/tot0-1)*100)+' za 24 h'}
+  renderPfs();if($('#pfS').classList.contains('on')&&pfEdit==null)renderPf();
   const it=order().filter(i=>(S.tab==='all'||i.t===S.tab)&&(!S.favOnly||i.fav)).slice(0,W?8:999);
   const rows=it.map(i=>{const q=qOf(i)||{};const sp=q.sp;const up=sp&&sp.length>1?sp[sp.length-1]>=sp[0]:(q.c||0)>=0;
     const m=[[q.h1,'1H'],[q.c,'1D'],[q.d7,'7D']].filter(x=>x[0]!=null&&!isNaN(x[0])).map(([v,l])=>`<span class="${cls(v)}">${pct(v)}</span><span>${l}</span>`).join('')
     ;const ex=W?'':q.cap?'Kap. '+cmp(conv(q.cap)):q.vol?'Obj. '+cmp(conv(q.vol)):'';
     const lg=logo(i,q);
     return `<div class="cd" data-id="${esc(i.id)}">${spark(sp,up)}<div class="lg${i.t==='metal'?' m-'+esc(i.s):''}">${lg}</div>
-    <div><div class="sy">${esc(i.s)}<span class="fs ${i.fav?'on':''}" data-fav="${esc(i.id)}" role="button" aria-label="Oblíbené">★</span></div><div class="nm">${S.alarms.some(a=>a.iid===i.id&&!a.done)?'<span class="bell">🔔</span> ':''}${esc(i.n)}${i.qty?' · '+esc(i.qty)+' ks':''}</div></div>
+    <div><div class="sy">${esc(i.s)}<span class="fs ${i.fav?'on':''}" data-fav="${esc(i.id)}" role="button" aria-label="Oblíbené">★</span></div><div class="nm">${S.alarms.some(a=>a.iid===i.id&&!a.done)?'<span class="bell">🔔</span> ':''}${esc(i.n)}</div></div>
     <div class="pr"><div>${fmt(q.p!=null?conv(q.p):NaN)}</div>${ex?`<div class="ex">${esc(ex)}</div>`:''}</div><div class="mt">${m}</div></div>`}).join('');
   const er=S.err.length?`<div class="msg">Nepodařilo se načíst: ${S.err.map(esc).join(', ')}</div>`:'';
   $('#list').innerHTML=(rows||`<div class="msg">${S.favOnly?'Zatím nemáš oblíbené. Klepni na ★ u položky.':'Tady zatím nic není. Přidej položku lupou nahoře.'}</div>`)+er;
@@ -408,8 +420,8 @@ function wDirty(){const b=$('#wSave');if(b){b.hidden=false;b.classList.remove('o
 function wCommit(){const ed=S.wEd;S.wEd=false;$('#wset').classList.remove('ed');if(!S.wDraft&&!S.wcDraft){const b=$('#wSave');if(b&&ed){b.textContent='✓ Uloženo';b.classList.add('ok');setTimeout(()=>{b.hidden=true;b.classList.remove('ok')},900)}else if(b)b.hidden=true;if(ed&&$('#wset').classList.contains('on'))renderWset();return}if(S.wDraft)save('wl',S.wDraft);if(S.wcDraft)save('wCurs',S.wcDraft);S.wDraft=null;S.wcDraft=null;syncApp();L('nastavení widgetu uloženo');
   const b=$('#wSave');if(b){b.textContent='✓ Uloženo';b.classList.add('ok');setTimeout(()=>{b.hidden=true;b.classList.remove('ok')},900)}if($('#wset').classList.contains('on'))renderWset()}
 function wItems(){const wl=S.wDraft||load('wl',null);if(!wl)return order().map(i=>({i,on:true,cur:'USD'}));const m=new Map(S.items.map(i=>[i.id,i])),out=[];
-  wl.forEach(x=>{if(x.rm){m.delete(x.id);return}const i=m.get(x.id);if(i){out.push({i,on:x.on!==false,cur:x.cur||'USD'});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true,cur:'USD'}));return out}
-function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>({...x.i,_c:x.cur})).map(i=>{const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {cur:i._c,s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
+  wl.forEach(x=>{if(x.rm){m.delete(x.id);return}if(String(x.id).startsWith('pf:')){const p=pfById(x.id);if(p)out.push({i:pfItem(p),on:x.on!==false,cur:x.cur||p.cur});return}const i=m.get(x.id);if(i){out.push({i,on:x.on!==false,cur:x.cur||'USD'});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true,cur:'USD'}));return out}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>({...x.i,_c:x.cur})).map(i=>{if(i.t==='pf')return pfSync(i);const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {cur:i._c,s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:i.n||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
@@ -530,8 +542,7 @@ function renderDet(){const q=qOf(cur)||{};
   <h3 style="margin:18px 0 6px">🔔 Cenové alarmy</h3>
   <div class="acts" style="margin-top:4px"><button class="btn" id="aNew">Přidat alarm</button></div>
   <div id="aL">${alarmList(cur.id)}</div>
-  <div class="fld"><label for="dQ">Kolik vlastním (kusy / mince / unce)</label><input id="dQ" type="number" step="any" inputmode="decimal" value="${esc(cur.qty||'')}"></div>
-  <div class="acts"><button class="btn" id="dS">Uložit množství</button><button class="btn gh" id="dX">Odebrat ze seznamu</button></div>
+  <div class="acts"><button class="btn" id="dPf">💼 Přidat do portfolia</button><button class="btn gh" id="dX">Odebrat ze seznamu</button></div>
   <p class="sub" id="dSrc"></p>`;
 }
 function renderIv(){const e=$('#ivs');if(!e)return;
@@ -598,7 +609,7 @@ $('#det').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   e.stopPropagation();
   if(t.id==='aNew'){openAlarms(cur.id);return}
   if(t.dataset.adel){delAlarm(t.dataset.adel);return}
-  if(t.id==='dS'){cur.qty=parseFloat($('#dQ').value)||0;save('items',S.items);render();closeDet()}
+  if(t.id==='dPf'){const it=cur;const p=S.pfs[0]||newPf();if(!p)return;closeDet();openPf(p.id);pfAdd(it)}
   else if(t.id==='dF'){cur.fav=cur.fav?0:1;save('items',S.items);t.classList.toggle('on',!!cur.fav);render()}
   else if(t.id==='dX'){S.items=S.items.filter(i=>i!==cur);save('items',S.items);render();closeDet()}
 });
@@ -632,6 +643,86 @@ async function search(){const q=$('#aQ').value.trim(),R=$('#aR');if(q.length<2){
   R.onclick=e=>{const el=e.target.closest('.res');if(!el)return;const r={...res[+el.dataset.k]};delete r.img;addItem(r)};
   fillPrices(res,R)}
 
+/* vlastní portfolia: pfs=[{id,n,cur,h:[{iid,q,bp,bc}]}] */
+S.pfs=load('pfs',null);
+if(!S.pfs){S.pfs=[];const h=S.items.filter(i=>i.qty>0).map(i=>({iid:i.id,q:i.qty}));if(h.length)S.pfs.push({id:'pf:'+Date.now().toString(36),n:'Moje portfolio',cur:S.cur,h});save('pfs',S.pfs)}
+const savePfs=()=>{save('pfs',S.pfs);syncApp()};
+const pfById=id=>S.pfs.find(p=>p.id===id);
+const itemOf=iid=>S.items.find(i=>i.id===iid);
+function pfVal(p){const r=S.rates[p.cur]||NaN;let v=0,v0=0,cost=0,hasC=true,miss=0;
+  p.h.forEach(h=>{const i=itemOf(h.iid),q=i&&qOf(i);if(!q||q.p==null){miss++;return}const x=q.p*r*h.q;v+=x;v0+=x/(1+(q.c||0)/100);
+    if(h.bp>0){cost+=h.bp*h.q/(S.rates[h.bc||p.cur]||NaN)*r}else hasC=false});
+  return {v,v0,ch:v0?(v/v0-1)*100:null,cost:hasC&&p.h.length?cost:null,miss}}
+const pfItem=p=>({id:p.id,t:'pf',s:p.n,n:'Portfolio · '+p.h.length+' pol.',pf:p});
+function pfSync(i){const p=i.pf||pfById(i.id);return {cur:i._c,s:p.n,t:'pf',n:'Portfolio',h:p.h.map(h=>{const it=itemOf(h.iid);return it?{s:it.s,cg:it.cg||null,td:it.td||null,yf:it.yf||null,t:it.t||null,q:h.q}:null}).filter(Boolean)}}
+function renderPfs(){const box=$("#pfs");if(!box||!S.pfs)return;if(W){box.innerHTML='';return}
+  box.innerHTML=S.pfs.map(p=>{const x=pfVal(p),pl=x.cost!=null?x.v-x.cost:null;
+    return `<div class="pfc" data-pf="${esc(p.id)}"><div><div class="lb">💼 ${esc(p.n)}</div><div class="big">${p.h.length?fmt(x.v,p.cur):'Prázdné'}</div><div class="sub">${p.h.length} pol.${x.miss?' · '+x.miss+' bez ceny':''}</div></div>
+    <div class="pfr">${x.ch!=null&&p.h.length?`<div class="sm ${cls(x.ch)}">${pct(x.ch)} za 24 h</div>`:''}${pl!=null?`<div class="sm ${cls(pl)}">${pl>=0?'+':''}${fmt(pl,p.cur)} celkem</div>`:''}</div></div>`}).join('')+
+    `<button class="pfn" id="pfNew">＋ ${S.pfs.length?'Další portfolio':'Vytvořit portfolio'}</button>`}
+var pfCur=null,pfRng='1M',pfEdit=null,pfT,pfRes=[];const PFC={};
+function openPf(id){pfCur=pfById(id);if(!pfCur)return;pfEdit=null;$('#pQ').value='';$('#pR').innerHTML='';$('#pfDel').textContent='Smazat portfolio';delete $('#pfDel').dataset.sure;
+  renderPf();document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));$('#pfS').classList.add('on');L('portfolio '+pfCur.n);pfChart()}
+function newPf(){if(Date.now()-(S.lastPfN||0)<1000)return null;S.lastPfN=Date.now();const p={id:'pf:'+Date.now().toString(36),n:S.pfs.length?'Portfolio '+(S.pfs.length+1):'Moje portfolio',cur:S.cur,h:[]};S.pfs.push(p);savePfs();renderPfs();L('nové portfolio');return p}
+function renderPf(){const p=pfCur;if(!p)return;$('#pfN').value=p.n;$('#pfCur').value=p.cur;const x=pfVal(p),pl=x.cost!=null?x.v-x.cost:null;
+  $('#pfV').innerHTML=`<div class="tot">${fmt(x.v,p.cur)}</div><div class="sub">${x.ch!=null&&p.h.length?`<span class="${cls(x.ch)}">${pct(x.ch)}</span> za 24 h`:''}${pl!=null?` · <span class="${cls(pl)}">${pl>=0?'+':''}${fmt(pl,p.cur)} (${pct(x.cost?pl/x.cost*100:null)})</span> od nákupu`:''}</div>`;
+  document.querySelectorAll('#pfRg button').forEach(b=>b.classList.toggle('on',b.dataset.r===pfRng));
+  $('#pfH').innerHTML=p.h.map((h,k)=>{const i=itemOf(h.iid);if(!i)return '';const q=qOf(i)||{},r=S.rates[p.cur]||NaN,val=q.p!=null?q.p*r*h.q:NaN,bc=h.bc||p.cur;
+    const pl=h.bp>0&&q.p!=null?val-h.bp*h.q/(S.rates[bc]||NaN)*r:null;
+    const row=`<div class="ph" data-k="${k}"><span class="lg${i.t==='metal'?' m-'+esc(i.s):''}">${logo(i,q)}</span><span class="wn"><b>${esc(i.s)}</b><small>${nf({maximumFractionDigits:8}).format(h.q)} × ${q.p!=null?fmt(q.p*r,p.cur):'–'}</small></span><span class="np">${fmt(val,p.cur)}${pl!=null?`<small class="${cls(pl)}">${pl>=0?'+':''}${fmt(pl,p.cur)}</small>`:q.c!=null?`<small class="${cls(q.c)}">${pct(q.c)} 1D</small>`:''}</span><button class="pe" aria-label="Upravit">✏️</button></div>`;
+    if(pfEdit!==k)return row;
+    return row+`<div class="pedit" data-k="${k}"><div class="fld"><label>Množství (kusy / mince / unce)</label><input class="eQ" type="number" step="any" inputmode="decimal" value="${esc(h.q||'')}"></div>
+      <div class="fld"><label>Nákupní cena za 1 kus (nepovinné)</label><div class="row2"><input class="eB" type="number" step="any" inputmode="decimal" value="${esc(h.bp||'')}" placeholder="např. 25000"><select class="eC">${WCUR.map(c=>`<option ${c===bc?'selected':''}>${c}</option>`).join('')}</select></div></div>
+      <div class="acts"><button class="btn eS">Uložit</button><button class="btn gh eX">Odebrat z portfolia</button></div></div>`}).join('')||'<div class="sub">Zatím prázdné. Přidej první položku níže.</div>'}
+async function pfSeries(i,rng){const now=Date.now(),sp={'1D':864e5,'7D':7*864e5,'1M':30*864e5,'1Y':365*864e5}[rng];
+  if(i.cg){try{const d=await j(`${cgBase}/coins/${encodeURIComponent(i.cg)}/market_chart?vs_currency=usd&days=${Math.round(sp/864e5)}${cgQ()}`);if(d.prices&&d.prices.length>1)return d.prices}catch(e){}}
+  const ys=NAT?(yahooSym(i)||(i.cg?String(i.s).toUpperCase()+'-USD':null)):null;if(!ys)throw new Error('bez dat');
+  const iv={'1D':'5m','7D':'1h','1M':'1d','1Y':'1d'}[rng];const y=yParse(await nj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ys)+'?period1='+Math.floor((now-sp)/1000)+'&period2='+Math.floor(now/1000)+'&interval='+iv+'&includePrePost=false'));
+  return y.pts}
+async function pfChart(){const p=pfCur;if(!p)return;const box=$('#pfCh'),rng=pfRng,key=p.id+'|'+rng+'|'+p.cur+'|'+p.h.map(h=>h.iid+':'+h.q).join(',');
+  if(!p.h.length){box.innerHTML='';return}
+  let ser=PFC[key]&&Date.now()-PFC[key].t<300000?PFC[key].s:null;
+  if(!ser){box.innerHTML='<div class="sub">Načítám vývoj…</div>';const r=S.rates[p.cur]||NaN;
+    const all=await Promise.all(p.h.map(async h=>{const i=itemOf(h.iid);if(!i)return null;try{return {q:h.q,pts:(await pfSeries(i,rng)).filter(x=>x[1]>0)}}catch(e){L('portfolio graf: '+i.s+' '+e.message);return null}}));
+    if(pfCur!==p||pfRng!==rng)return;const ok=all.filter(x=>x&&x.pts.length>1);if(!ok.length){box.innerHTML='<div class="sub">Vývoj se nepodařilo načíst.</div>';return}
+    const t1=Date.now(),t0=Math.min(...ok.map(x=>x.pts[0][0])),N=120;ser=[];
+    const ix=ok.map(()=>0);for(let n=0;n<=N;n++){const t=t0+(t1-t0)*n/N;let v=0;ok.forEach((x,k)=>{while(ix[k]<x.pts.length-1&&x.pts[ix[k]+1][0]<=t)ix[k]++;v+=x.pts[ix[k]][1]*x.q*r});ser.push([t,v])}
+    PFC[key]={t:Date.now(),s:ser};if(ok.length<p.h.length)ser.part=p.h.length-ok.length}
+  const v=ser.map(x=>x[1]),mn=Math.min(...v),mx=Math.max(...v),up=v[v.length-1]>=v[0],c=up?'#3ccf7c':'#f0504a',n=v.length-1;
+  const pts=v.map((y,k)=>(k/n*100).toFixed(2)+','+(4+(1-(y-mn)/(mx-mn||1))*92).toFixed(2));
+  const d0=(v[v.length-1]/v[0]-1)*100;
+  box.innerHTML=`<div class="pfcs"><span class="${cls(d0)}">${pct(d0)}</span> za ${({'1D':'den','7D':'týden','1M':'měsíc','1Y':'rok'})[rng]}<span class="sub"> · max ${fmt(mx,p.cur)} · min ${fmt(mn,p.cur)}</span></div>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="pfsv"><path d="M0,100L${pts.join('L')}L100,100Z" fill="${c}" fill-opacity=".15"/><path d="M${pts.join('L')}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+    ${ser.part?`<div class="sub">U ${ser.part} pol. se historie nenačetla, v grafu chybí.</div>`:''}`}
+async function pSearch(){const q=$('#pQ').value.trim(),R=$('#pR');if(!q){R.innerHTML='';return}const ql=q.toLowerCase();
+  const own=S.items.filter(i=>(i.s+' '+(i.n||'')).toLowerCase().includes(ql)).map(i=>({own:1,...i}));const TL={crypto:'Krypto',stock:'Akcie',etf:'ETF',metal:'Kov'};
+  const draw=ext=>{pfRes=[...own,...ext.filter(r=>!S.items.some(i=>i.id===r.t+':'+(r.cg||r.td)))].slice(0,12);R.innerHTML=pfRes.map((r,k)=>resRow(r,k,TL)).join('')||(ext.length?'':'<div class="sub">Hledám…</div>')};
+  draw([]);if(q.length<2)return;const ext=await searchAll(q);if(q!==$('#pQ').value.trim())return;draw(ext);if(!pfRes.length)R.innerHTML='<div class="sub">Nic nenalezeno.</div>';else fillPrices(pfRes,R)}
+function pfAdd(r){const p=pfCur;if(!p||Date.now()-(S.lastPfA||0)<800)return;S.lastPfA=Date.now();let id=r.id||r.t+':'+(r.cg||r.td);
+  if(!itemOf(id)){const n={...r};delete n.img;delete n.own;n.id=id;S.items.push(n);save('items',S.items);refresh(true)}
+  let k=p.h.findIndex(h=>h.iid===id);if(k<0){p.h.push({iid:id,q:0,bc:p.cur});k=p.h.length-1}
+  savePfs();pfEdit=k;$('#pQ').value='';$('#pR').innerHTML='';renderPf();renderPfs();L('portfolio přidáno '+id);setTimeout(()=>{const e=document.querySelector('.pedit .eQ');if(e){e.focus();e.scrollIntoView({block:'center'})}},50)}
+$('#pQ').addEventListener('input',()=>{clearTimeout(pfT);pfT=setTimeout(pSearch,400)});
+$('#pR').onclick=e=>{const el=e.target.closest('.res');if(!el)return;pfAdd(pfRes[+el.dataset.k])};
+$('#pfRg').onclick=e=>{const b=e.target.closest('button');if(!b)return;pfRng=b.dataset.r;renderPf();pfChart()};
+$('#pfN').onchange=()=>{const v=$('#pfN').value.trim();if(!v||!pfCur)return;pfCur.n=v.slice(0,40);savePfs();renderPfs()};
+$('#pfCur').onchange=()=>{if(!pfCur)return;pfCur.cur=$('#pfCur').value;savePfs();renderPf();renderPfs();pfChart()};
+$('#pfH').addEventListener('click',e=>{const p=pfCur;if(!p)return;
+  if(e.target.closest('.pe')){const k=+e.target.closest('.ph').dataset.k;pfEdit=pfEdit===k?null:k;renderPf();return}
+  const ed=e.target.closest('.pedit');if(!ed)return;const k=+ed.dataset.k,h=p.h[k];if(!h)return;
+  if(e.target.closest('.eS')){const q=parseFloat(String(ed.querySelector('.eQ').value).replace(',','.'));if(!(q>0)){ed.querySelector('.eQ').focus();return}
+    h.q=q;const b=parseFloat(String(ed.querySelector('.eB').value).replace(',','.'));h.bp=b>0?b:undefined;h.bc=ed.querySelector('.eC').value;pfEdit=null;savePfs();renderPf();renderPfs();pfChart();L('portfolio upraveno '+h.iid)}
+  else if(e.target.closest('.eX')){p.h.splice(k,1);pfEdit=null;savePfs();renderPf();renderPfs();pfChart();L('portfolio odebráno '+h.iid)}});
+$('#pfDel').onclick=()=>{const b=$('#pfDel');if(!pfCur)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Opravdu smazat? Klepni znovu';setTimeout(()=>{if(b.dataset.sure){delete b.dataset.sure;b.textContent='Smazat portfolio'}},4000);return}
+  const id=pfCur.id;S.pfs=S.pfs.filter(p=>p.id!==id);const wl=load('wl',null);if(wl){save('wl',wl.filter(x=>x.id!==id))}savePfs();pfCur=null;$('#pfS').classList.remove('on');renderPfs();L('portfolio smazáno')};
+document.addEventListener('click',e=>{const c=e.target.closest('.pfc');if(c){openPf(c.dataset.pf);return}if(e.target.id==='pfNew'){const p=newPf();if(p)openPf(p.id)}});
+/* portfolio do widgetu přes + v nastavení widgetu */
+function renderAPf(){const b=$('#aPf');if(!b)return;if(!S.addW){b.innerHTML='';return}const wl=load('wl',[])||[];
+  b.innerHTML='<h3>💼 Moje portfolia</h3>'+(S.pfs.length?S.pfs.map(p=>{const inW=wl.some(x=>x.id===p.id&&!x.rm);return `<div class="res apf" data-pf="${esc(p.id)}"><span style="font-size:20px">💼</span><span class="rn"><b>${esc(p.n)}</b> · ${p.h.length} pol.</span><span class="rt">${inW?'ve widgetu':'přidat'}</span></div>`}).join(''):'<div class="sub">Zatím nemáš žádné portfolio. Vytvoříš ho na hlavní obrazovce aplikace.</div>')+'<h3>Akcie, krypto, ETF</h3>'}
+$('#aPf').onclick=e=>{const r=e.target.closest('.apf');if(!r)return;const id=r.dataset.pf,p=pfById(id);if(!p)return;let wl=load('wl',null);if(!wl)wl=wItems().map(x=>({id:x.i.id,on:x.on,cur:x.cur}));
+  const k=wl.findIndex(x=>x.id===id);if(k>=0){wl[k].rm=undefined;wl[k].on=true}else wl.unshift({id,on:true,cur:p.cur});save('wl',wl);syncApp();L('widget přidáno portfolio '+p.n);
+  $('#add').classList.remove('on');S.addW=false;grafarOpen('widget')};
+
 /* events */
 document.addEventListener('click',e=>{const t=e.target;
   if(t.dataset.tab){S.tab=t.dataset.tab;render()}
@@ -648,12 +739,13 @@ let py=null;
 document.addEventListener('touchstart',e=>{py=(window.scrollY<=0&&!document.querySelector('.sheet.on'))?e.touches[0].clientY:null},{passive:true});
 document.addEventListener('touchmove',e=>{if(py==null)return;const dy=e.touches[0].clientY-py;$('#ptr').classList.toggle('on',dy>80)},{passive:true});
 document.addEventListener('touchend',()=>{if(py!=null&&$('#ptr').classList.contains('on'))refresh();py=null;$('#ptr').classList.remove('on')});
-$('#addB').onclick=()=>{$('#add').classList.add('on');$('#aQ').focus()};
+$('#addB').onclick=()=>{S.addW=false;renderAPf();$('#add').classList.add('on');$('#aQ').focus()};
 $('#favB').onclick=()=>{S.favOnly=!S.favOnly;render()};
 $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').value=S.rf;$('#set').classList.add('on')};
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['46','12. 12. 2026',['Vlastní portfolia: název, měna, množství a nákupní cena u každé položky, součet a vývoj v grafu (1D až 1Y)','Portfolio jde přidat do widgetu přes + v nastavení widgetu, vše se přepočítá do jedné měny','V detailu položky tlačítko 💼 Přidat do portfolia']],
  ['45','12. 12. 2026',['Widget: větší ⚙ a přepínač období, kousek od sebe','Nastavení widgetu: ✏️ vedle + zapne úpravy, ✕ odebere položku z widgetu, pak Uložit']],
  ['44','12. 12. 2026',['Klepnutí na „Grafář“ ve widgetu otevře aplikaci s plynulou animací']],
  ['43','12. 12. 2026',['Widget: cena s měnou nad procenty, větší a čitelnější písmo']],
@@ -712,7 +804,7 @@ function renderWset(){const per=APP&&APP.widgetPeriod?APP.widgetPeriod():load('w
 function saveWl(){const prev=(S.wDraft||load('wl',[])||[]).filter(x=>x.rm);S.wDraft=[...document.querySelectorAll('#wList .wr')].map(r=>({id:r.dataset.id,on:r.querySelector('input').checked,cur:r.querySelector('.wc').dataset.wc}));
   const ids=new Set(S.wDraft.map(x=>x.id));prev.forEach(x=>{if(!ids.has(x.id)){S.wDraft.push(x);ids.add(x.id)}});(S.wRm||[]).forEach(id=>{if(!ids.has(id)){S.wDraft.push({id,rm:true});ids.add(id)}});S.wRm=[];wDirty();renderWset()}
 function wUnRm(id){const wl=S.wDraft||load('wl',null);if(!wl)return;const k=wl.findIndex(x=>x.id===id&&x.rm);if(k<0)return;wl.splice(k,1);if(S.wDraft)S.wDraft=wl;else save('wl',wl);syncApp()}
-window.grafarOpen=(p,fw)=>{if(p==='home'){if($('#wset').classList.contains('on'))wCommit();document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.fromW=false;S.addW=false;document.body.classList.remove('wIn');void document.body.offsetWidth;document.body.classList.add('wIn');setTimeout(()=>document.body.classList.remove('wIn'),500);refresh();L('otevřeno z widgetu (Grafář)');return}if(fw)S.fromW=true;if($('#wset').classList.contains('on')&&p!=='widget')wCommit();if(p==='add'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.addW=true;$('#add').classList.add('on');setTimeout(()=>$('#aQ').focus(),300);L('otevřeno přidání z nastavení widgetu');return}
+window.grafarOpen=(p,fw)=>{if(p==='home'){if($('#wset').classList.contains('on'))wCommit();document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.fromW=false;S.addW=false;document.body.classList.remove('wIn');void document.body.offsetWidth;document.body.classList.add('wIn');setTimeout(()=>document.body.classList.remove('wIn'),500);refresh();L('otevřeno z widgetu (Grafář)');return}if(fw)S.fromW=true;if($('#wset').classList.contains('on')&&p!=='widget')wCommit();if(p==='add'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.addW=true;renderAPf();$('#add').classList.add('on');setTimeout(()=>$('#aQ').focus(),300);L('otevřeno přidání z nastavení widgetu');return}
   if(p==='widget'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();renderWset();$('#wset').classList.add('on');L('otevřeno nastavení widgetu')}};
 $('#wsetB').onclick=()=>grafarOpen('widget');
 $('#wAdd').onclick=()=>grafarOpen('add');

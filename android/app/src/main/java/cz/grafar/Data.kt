@@ -7,7 +7,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-data class Item(val s: String, val cg: String?, val td: String?, val yf: String?, val n: String?, val t: String?, val img: String?, val img2: String?, val cur: String? = null)
+data class Item(val s: String, val cg: String?, val td: String?, val yf: String?, val n: String?, val t: String?, val img: String?, val img2: String?, val cur: String? = null, val h: List<Pair<Item, Double>>? = null)
 data class Row(val s: String, val price: Double?, val change: Double?, val name: String? = null, val logo: android.graphics.Bitmap? = null, val badge: String = "", val cur: String = "USD")
 data class Result(val cur: String, val rows: List<Row>, val error: String?)
 
@@ -102,9 +102,15 @@ object Data {
         val kTD = cfg.optString("kTD", "")
         val kCG = cfg.optString("kCG", "")
         val arr = cfg.optJSONArray("items") ?: JSONArray()
-        val items = (0 until arr.length()).map { arr.getJSONObject(it) }
-            .map { Item(it.optString("s", "?"), opt(it, "cg"), opt(it, "td"), opt(it, "yf"), opt(it, "n"), opt(it, "t"), opt(it, "img"), opt(it, "img2"), opt(it, "cur")) }
-            .take(max)
+        fun parse(o: JSONObject): Item {
+            val ha = o.optJSONArray("h")
+            val h = if (ha == null) null else (0 until ha.length()).map { ha.getJSONObject(it) }.map { Pair(parse(it), it.optDouble("q", 0.0)) }
+            return Item(o.optString("s", "?"), opt(o, "cg"), opt(o, "td"), opt(o, "yf"), opt(o, "n"), opt(o, "t"), opt(o, "img"), opt(o, "img2"), opt(o, "cur"), h)
+        }
+        val items = (0 until arr.length()).map { parse(arr.getJSONObject(it)) }.take(max)
+        // portfolia: ceny se stahují za všechny jejich položky
+        val all = (items.filter { it.t != "pf" } + items.flatMap { it.h?.map { x -> x.first } ?: emptyList() })
+            .distinctBy { (it.cg ?: "") + "|" + (it.td ?: it.yf ?: "") }
         val errors = mutableListOf<String>()
 
         val usdRates = HashMap<String, Double>()
@@ -126,7 +132,7 @@ object Data {
         }
 
         val quotes = HashMap<String, Pair<Double, Double?>>()
-        val cgIds = items.mapNotNull { it.cg }.distinct()
+        val cgIds = all.mapNotNull { it.cg }.distinct()
         if (cgIds.isNotEmpty()) {
             try {
                 var u = "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=" +
@@ -143,7 +149,7 @@ object Data {
                 Log.add(c, "widget: CoinGecko chyba: " + e.message)
             }
             // záloha: Yahoo (např. BTC-USD) pro krypto, které CoinGecko nevrátil
-            for (i in items.filter { it.cg != null && !quotes.containsKey("cg:" + it.cg) }) {
+            for (i in all.filter { it.cg != null && !quotes.containsKey("cg:" + it.cg) }) {
                 val ys = when (i.s.uppercase()) { "XAU" -> "GC=F"; "XAG" -> "SI=F"; else -> i.s.uppercase() + "-USD" }
                 try {
                     val y = yahoo(ys, per)
@@ -152,9 +158,9 @@ object Data {
                     Log.add(c, "widget: Yahoo $ys chyba: " + e.message)
                 }
             }
-            for (i in items.filter { it.cg != null && !quotes.containsKey("cg:" + it.cg) }) errors.add(i.s)
+            for (i in all.filter { it.cg != null && !quotes.containsKey("cg:" + it.cg) }) errors.add(i.s)
         }
-        for (i in items.filter { it.cg == null && (it.td != null || it.yf != null) }) {
+        for (i in all.filter { it.cg == null && (it.td != null || it.yf != null) }) {
             val sym = i.yf ?: i.td!!.substringBefore(":")
             try {
                 val y = yahoo(sym, per)
@@ -167,14 +173,26 @@ object Data {
 
         val cacheP = c.getSharedPreferences("grafar_cache", Context.MODE_PRIVATE)
         for ((k, q) in quotes) cacheP.edit().putString(k + "|" + per, q.first.toString() + ";" + (q.second?.toString() ?: "")).apply()
-        for (i in items) {
+        for (i in all) {
             val k = if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)
             if (!quotes.containsKey(k)) cacheP.getString(k + "|" + per, null)?.split(";")?.let { x ->
                 x[0].toDoubleOrNull()?.let { quotes[k] = Pair(it, x.getOrNull(1)?.toDoubleOrNull()) }
             }
         }
         if (errors.isNotEmpty()) Log.add(c, "widget: nenačteno: " + errors.joinToString(", "))
+        fun key(i: Item) = if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)
         val rows = items.map { i ->
+            if (i.t == "pf") {
+                val rc = i.cur ?: cur
+                var v = 0.0; var v0 = 0.0; var ok = 0
+                for ((it, q) in i.h ?: emptyList()) {
+                    val qq = quotes[key(it)] ?: continue
+                    val x = qq.first * q; v += x; v0 += x / (1 + (qq.second ?: 0.0) / 100); ok++
+                }
+                val n = i.h?.size ?: 0
+                return@map Row(i.s, if (ok > 0) v * (usdRates[rc] ?: Double.NaN) else null, if (ok > 0 && v0 > 0) (v / v0 - 1) * 100 else null,
+                    "Portfolio · " + n + " pol." + (if (ok < n) " (" + (n - ok) + " bez ceny)" else ""), null, "💼", rc)
+            }
             val q = quotes[if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)]
             val badge = when (i.s.uppercase()) { "XAU" -> "Au"; "XAG" -> "Ag"; else -> i.s.take(4) }
             val rc = i.cur ?: cur
