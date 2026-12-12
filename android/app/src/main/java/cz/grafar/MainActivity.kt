@@ -30,11 +30,14 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         intent.getStringExtra("open")?.let { p ->
             pendingOpen = null
-            web.evaluateJavascript("window.grafarOpen&&grafarOpen(" + JSONObject.quote(p) + ")", null)
+            web.evaluateJavascript("window.grafarOpen&&grafarOpen(" + JSONObject.quote(p) + ",true)", null)
         }
     }
 
     inner class Bridge {
+        @JavascriptInterface
+        fun leave() { runOnUiThread { moveTaskToBack(true) } }
+
         @JavascriptInterface
         fun openDownloads() { runOnUiThread { this@MainActivity.openDownloads() } }
 
@@ -317,7 +320,7 @@ class MainActivity : Activity() {
     private fun doBack() {
         web.evaluateJavascript("window.grafarBack?grafarBack():false") { r ->
             if (r != "true") {
-                if (web.canGoBack()) web.goBack() else finish()
+                moveTaskToBack(true)
             }
         }
     }

@@ -224,7 +224,7 @@ body.w .wh{display:flex}
   <h3>Pořadí</h3>
   <p class="sub">Přetáhni položku za ≡ na jiné místo. Vypínačem ji ve widgetu schováš. Widget ukáže tolik řádků, kolik se do něj vejde.</p>
   <div id="wList"></div>
-  <div class="acts"><button class="btn" data-close>Hotovo</button></div>
+  <div class="acts"><button class="btn" id="wDone">Hotovo</button></div>
 </div></div>
 <div class="sheet" id="rep"><div class="pane">
   <h2>Hlášení problému</h2>
@@ -497,7 +497,7 @@ function closeSheet(sh){sh.classList.remove('on');if(sh.id==='cl'){$('#menuB').c
 window.grafarBack=()=>{const d=$('#det');
   if(d.classList.contains('fs')){d.classList.remove('fs');setTimeout(()=>draw(),50);return true}
   if(d.classList.contains('on')){closeDet();return true}
-  const sh=document.querySelector('.sheet.on');if(sh){closeSheet(sh);return true}
+  const sh=document.querySelector('.sheet.on');if(sh){if(S.fromW&&sh.id==='wset'){sh.classList.remove('on');S.fromW=false;L('zpět: odchod k widgetu');return false}closeSheet(sh);return true}
   if(S.favOnly){S.favOnly=false;render();return true}
   return false};
 function renderDet(){const q=qOf(cur)||{};
@@ -637,6 +637,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh()};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['37','12. 12. 2026',['Nastavení widgetu otevřené z widgetu: Zpět i Hotovo tě vrátí na plochu k widgetu']],
  ['35','12. 12. 2026',['Našeptávač ukazuje u každého návrhu aktuální cenu','Polské akcie z varšavské burzy (.WA) s logy firem, včetně Niewiadów (GNS)']],
  ['34','12. 12. 2026',['Alarm na změnu v %: vlastní doba v hodinách nebo dnech','Výběr položky v alarmu přes hledání s našeptávačem, i nové položky','U vybrané položky je vidět aktuální cena a změna za den']],
  ['33','12. 12. 2026',['Žlutý zvoneček s počtem alarmů v horní liště','Nový typ alarmu: změna o zadané % za hodinu, den, týden, měsíc nebo rok','Hledání jen pod lupou: krypto, akcie i ETF najednou s našeptávačem']],
@@ -684,10 +685,11 @@ function renderWset(){const per=APP&&APP.widgetPeriod?APP.widgetPeriod():load('w
   document.querySelectorAll('#wPer button').forEach(b=>b.classList.toggle('on',b.dataset.per===per));
   let n=0;$('#wList').innerHTML=wItems().map(x=>{const i=x.i;return `<div class="wr${x.on?'':' off'}" data-id="${esc(i.id)}"><span class="wgrip" aria-label="Přesunout">≡</span><span class="wnum">${x.on?++n:''}</span><span class="lg">${logo(i,qOf(i))}</span><span class="wn"><b>${esc(i.s)}</b><small>${esc(i.n||'')}</small></span><input type="checkbox" ${x.on?'checked':''} aria-label="Zobrazit ve widgetu"></div>`}).join('')}
 function saveWl(){save('wl',[...document.querySelectorAll('#wList .wr')].map(r=>({id:r.dataset.id,on:r.querySelector('input').checked})));syncApp();renderWset()}
-window.grafarOpen=p=>{if(p==='add'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.addW=true;$('#add').classList.add('on');setTimeout(()=>$('#aQ').focus(),300);L('otevřeno přidání z nastavení widgetu');return}
+window.grafarOpen=(p,fw)=>{if(fw)S.fromW=true;if(p==='add'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.addW=true;$('#add').classList.add('on');setTimeout(()=>$('#aQ').focus(),300);L('otevřeno přidání z nastavení widgetu');return}
   if(p==='widget'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();renderWset();$('#wset').classList.add('on');L('otevřeno nastavení widgetu')}};
 $('#wsetB').onclick=()=>grafarOpen('widget');
 $('#wAdd').onclick=()=>grafarOpen('add');
+$('#wDone').onclick=()=>{$('#wset').classList.remove('on');if(S.fromW&&APP&&APP.leave){S.fromW=false;APP.leave()}};
 $('#wPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;save('wPer',b.dataset.per);if(APP&&APP.setWidgetPeriod)APP.setWidgetPeriod(b.dataset.per);L('widget období '+b.dataset.per);renderWset()};
 $('#wList').onchange=e=>{if(e.target.matches('input'))saveWl()};
 (()=>{let el=null,y0=0,moved=false;const W=$('#wList');
@@ -705,7 +707,8 @@ $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncFired();refresh()}});
 if(!APP&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-L('spuštění, verze '+(APP?curBuild():'web'));syncFired();alBadge();render();refresh();timer();autoUpd();try{const p=APP&&APP.takeOpen?APP.takeOpen():'';if(p)grafarOpen(p)}catch(e){}
+L('spuštění, verze '+(APP?curBuild():'web'));syncFired();alBadge();render();refresh();timer();autoUpd();try{const p=APP&&APP.takeOpen?APP.takeOpen():'';if(p)grafarOpen(p,true)}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)S.fromW=false});
 }
 </script>
 </body>
