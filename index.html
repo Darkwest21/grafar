@@ -142,6 +142,7 @@ body.w header,body.w .stats,body.w .trend,body.w .sec,body.w .tabs,body.w .pf{di
 body.w .cd{min-height:0;padding:8px 10px;margin-bottom:6px}
 body.w .wh{display:flex}
 .wh{display:none;justify-content:space-between;color:var(--mut);font-size:12px;padding:6px 4px}
+body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -652,6 +653,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['44','12. 12. 2026',['Klepnutí na „Grafář“ ve widgetu otevře aplikaci s plynulou animací']],
  ['43','12. 12. 2026',['Widget: cena s měnou nad procenty, větší a čitelnější písmo']],
  ['42','12. 12. 2026',['Pojistky proti divokému klepání: ⟳ a období ve widgetu, obnova cen, kontrola a stažení aktualizace, přidání widgetu, alarmy','Widget i alarmy se načítají vždy jen jednou najednou']],
  ['40','12. 12. 2026',['Widget: název, čas a tlačítko ⟳ jsou dole, ⚙ a období nahoře','Nastavení widgetu: plovoucí Uložit vpravo dole jen při úpravě, bez tlačítka Hotovo']],
@@ -706,7 +708,7 @@ function renderWset(){const per=APP&&APP.widgetPeriod?APP.widgetPeriod():load('w
   const wc=wCurs();$('#wCur').innerHTML=WCUR.map(c=>`<label class="chk wcc"><input type="checkbox" value="${c}" ${wc.includes(c)?'checked':''}> ${c}</label>`).join('');
   let n=0;$('#wList').innerHTML=wItems().map(x=>{const i=x.i;return `<div class="wr${x.on?'':' off'}" data-id="${esc(i.id)}"><span class="wgrip" aria-label="Přesunout">≡</span><span class="wnum">${x.on?++n:''}</span><span class="lg">${logo(i,qOf(i))}</span><span class="wn"><b>${esc(i.s)}</b><small>${esc(i.n||'')}</small></span><button class="wc" data-wc="${esc(x.cur)}" aria-label="Měna ve widgetu">${esc(x.cur)}</button><input type="checkbox" ${x.on?'checked':''} aria-label="Zobrazit ve widgetu"></div>`}).join('')}
 function saveWl(){S.wDraft=[...document.querySelectorAll('#wList .wr')].map(r=>({id:r.dataset.id,on:r.querySelector('input').checked,cur:r.querySelector('.wc').dataset.wc}));wDirty();renderWset()}
-window.grafarOpen=(p,fw)=>{if(fw)S.fromW=true;if($('#wset').classList.contains('on')&&p!=='widget')wCommit();if(p==='add'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.addW=true;$('#add').classList.add('on');setTimeout(()=>$('#aQ').focus(),300);L('otevřeno přidání z nastavení widgetu');return}
+window.grafarOpen=(p,fw)=>{if(p==='home'){if($('#wset').classList.contains('on'))wCommit();document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.fromW=false;S.addW=false;document.body.classList.remove('wIn');void document.body.offsetWidth;document.body.classList.add('wIn');setTimeout(()=>document.body.classList.remove('wIn'),500);refresh();L('otevřeno z widgetu (Grafář)');return}if(fw)S.fromW=true;if($('#wset').classList.contains('on')&&p!=='widget')wCommit();if(p==='add'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();S.addW=true;$('#add').classList.add('on');setTimeout(()=>$('#aQ').focus(),300);L('otevřeno přidání z nastavení widgetu');return}
   if(p==='widget'){document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));const d=$('#det');if(d.classList.contains('on'))closeDet();renderWset();$('#wset').classList.add('on');L('otevřeno nastavení widgetu')}};
 $('#wsetB').onclick=()=>grafarOpen('widget');
 $('#wAdd').onclick=()=>grafarOpen('add');

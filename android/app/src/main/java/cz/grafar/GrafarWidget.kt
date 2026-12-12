@@ -170,6 +170,11 @@ class GrafarWidget : AppWidgetProvider() {
                 Intent(c, MainActivity::class.java).putExtra("open", "widget")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            // text Grafář otevře hlavní obrazovku aplikace
+            v.setOnClickPendingIntent(R.id.title, PendingIntent.getActivity(c, 4,
+                Intent(c, MainActivity::class.java).putExtra("open", "home")
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             v.setTextViewText(R.id.refresh, "⟳")
             v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn)
             v.setViewVisibility(R.id.busy, android.view.View.GONE)
