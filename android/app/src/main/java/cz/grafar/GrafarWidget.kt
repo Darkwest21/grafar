@@ -18,12 +18,14 @@ class GrafarWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val a = intent.action
-        if (a == ACTION_PERIOD) {
-            // pojistka proti rychlému opakovanému klepnutí: dokud se načítá (max 8 s), další klepnutí se ignorují
+        if (a == ACTION_PERIOD || a == ACTION_REFRESH) {
+            // pojistka proti divokému klepání (⟳ i období): dokud se načítá (max 8 s) a ještě 0,2 s potom, další klepnutí se ignorují
             val pp = Data.prefs(context)
             val lock = pp.getLong("perLock", 0L)
-            if (System.currentTimeMillis() - lock < 8000) { Log.add(context, "widget: klepnutí na období ignorováno (načítá se)"); return }
+            if (System.currentTimeMillis() - lock < 8000) { Log.add(context, "widget: klepnutí ignorováno (načítá se)"); return }
             pp.edit().putLong("perLock", System.currentTimeMillis()).commit()
+        }
+        if (a == ACTION_PERIOD) {
             val order = listOf("h", "d", "w", "m", "y")
             val cur = Data.period(context)
             Data.setPeriod(context, order[(order.indexOf(cur) + 1) % order.size])
@@ -40,7 +42,7 @@ class GrafarWidget : AppWidgetProvider() {
                     Log.add(context, if (manual) "widget: obnova klepnutím" else "widget: automatická obnova")
                     update(context.applicationContext, if (manual) (if (a == ACTION_PERIOD) t0 + 600 else t0) else 0L)
                     // po zobrazení nového písmena ještě 0,2 s klepnutí nebrat
-                    if (a == ACTION_PERIOD) Data.prefs(context).edit().putLong("perLock", System.currentTimeMillis() - 8000 + 200).commit()
+                    if (manual) Data.prefs(context).edit().putLong("perLock", System.currentTimeMillis() - 8000 + 200).commit()
                 } finally {
                     pending.finish()
                 }
@@ -54,6 +56,18 @@ class GrafarWidget : AppWidgetProvider() {
         const val ACTION_REFRESH = "cz.grafar.REFRESH"
         const val ACTION_PERIOD = "cz.grafar.PERIOD"
         private fun perLabel(p: String) = p.uppercase()
+
+        /* jen jedno načítání najednou; když přijde další požadavek během načítání, proběhne ještě jednou hned potom */
+        private val running = java.util.concurrent.atomic.AtomicBoolean(false)
+        private val again = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        fun update(c: Context, t0: Long = 0L) {
+            if (!running.compareAndSet(false, true)) { again.set(true); return }
+            try {
+                var t = t0
+                do { again.set(false); doUpdate(c, t); t = 0L } while (again.get())
+            } finally { running.set(false) }
+        }
 
         fun refreshAsync(c: Context) {
             val app = c.applicationContext
@@ -110,7 +124,7 @@ class GrafarWidget : AppWidgetProvider() {
             } catch (e: Exception) { 8 }
         }
 
-        fun update(c: Context, t0: Long = 0L) {
+        private fun doUpdate(c: Context, t0: Long = 0L) {
             try { Alarms.schedule(c) } catch (e: Exception) { }
             val mgr = AppWidgetManager.getInstance(c)
             val ids = mgr.getAppWidgetIds(ComponentName(c, GrafarWidget::class.java))

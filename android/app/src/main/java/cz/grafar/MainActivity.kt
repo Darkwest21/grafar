@@ -25,6 +25,8 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
 
     @Volatile private var pendingOpen: String? = null
+    @Volatile private var lastInstall = 0L
+    @Volatile private var lastPin = 0L
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -111,6 +113,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun installUpdate(url: String) {
             if (!url.startsWith("https://github.com/Darkwest21/grafar/")) return
+            // pojistka: opakované klepnutí do 30 s jen znovu otevře Stažené
+            val now = System.currentTimeMillis()
+            if (now - lastInstall < 30_000) { runOnUiThread { this@MainActivity.openDownloads() }; return }
+            lastInstall = now
             runOnUiThread {
                 if (!BuildConfig.SELF_UPDATE) {
                     if (!dmDownload(url)) try {
@@ -146,6 +152,9 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun pinWidget() {
+            val now = System.currentTimeMillis()
+            if (now - lastPin < 3000) return
+            lastPin = now
             runOnUiThread {
                 val m = getSystemService(AppWidgetManager::class.java)
                 if (m != null && m.isRequestPinAppWidgetSupported) {

@@ -172,7 +172,15 @@ object Alarms {
         return try { Data.yahoo(sym, win).change } catch (e: Exception) { null }
     }
 
+    private val checking = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /* jen jedna kontrola alarmů najednou (pozadí i aplikace) */
     fun check(c: Context) {
+        if (!checking.compareAndSet(false, true)) return
+        try { checkNow(c) } finally { checking.set(false) }
+    }
+
+    private fun checkNow(c: Context) {
         val a = list(c)
         val f = fired(c)
         val todo = (0 until a.length()).map { a.getJSONObject(it) }.filter { !f.contains(it.optString("id")) }
