@@ -44,6 +44,12 @@ class MainActivity : Activity() {
         fun openDownloads() { runOnUiThread { this@MainActivity.openDownloads() } }
 
         @JavascriptInterface
+        fun openUrl(url: String) {
+            if (!url.startsWith("https://")) return
+            runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { Log.add(this@MainActivity, "odkaz nejde otevřít: " + e.message) } }
+        }
+
+        @JavascriptInterface
         fun takeOpen(): String { val p = pendingOpen ?: ""; pendingOpen = null; return p }
 
         @JavascriptInterface
