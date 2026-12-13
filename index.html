@@ -640,14 +640,22 @@ let st;
 $('#aQ').addEventListener('input',()=>{clearTimeout(st);st=setTimeout(search,400)});
 function addItem(r){r.id=r.t+':'+(r.cg||r.td);if(!S.items.some(i=>i.id===r.id)){S.items.push(r);save('items',S.items);L('přidáno '+r.s)}$('#add').classList.remove('on');refresh(true);if(S.addW){S.addW=false;wUnRm(r.id);grafarOpen('widget')}}
 async function searchAll(q0){const m0=String(q0).trim().match(/^([a-z0-9]{2,6})\.(pl|wa|wse|gpw)$/i);const q=m0?m0[1]:q0;
-  const cr=j(cgBase+'/search?query='+encodeURIComponent(q)+cgQ()).then(d=>(d.coins||[]).slice(0,8).map(c=>({t:'crypto',s:c.symbol.toUpperCase(),n:c.name,cg:c.id,img:c.thumb}))).catch(()=>[]);
+  const cr=j(cgBase+'/search?query='+encodeURIComponent(q)+cgQ()).then(d=>(d.coins||[]).slice(0,10).map(c=>({t:'crypto',s:c.symbol.toUpperCase(),n:c.name,cg:c.id,img:c.thumb,rk:c.market_cap_rank||null}))).catch(()=>[]);
   const st=(NAT?nj('https://query2.finance.yahoo.com/v1/finance/search?q='+encodeURIComponent(q)+'&quotesCount=20&newsCount=0').then(d=>(d.quotes||[]).filter(x=>x.quoteType==='ETF'||x.quoteType==='EQUITY').slice(0,12).map(x=>({t:x.quoteType==='ETF'?'etf':'stock',s:x.symbol,n:(x.shortname||x.longname||x.symbol)+' ('+(x.exchDisp||x.exchange||'')+')',td:x.symbol,yf:x.symbol})))
     :j('https://api.twelvedata.com/symbol_search?symbol='+encodeURIComponent(q)+(S.kTD?'&apikey='+encodeURIComponent(S.kTD):'')).then(d=>(d.data||[]).filter(x=>/etf|fund|stock/i.test(x.instrument_type)).slice(0,10).map(x=>({t:/etf|fund/i.test(x.instrument_type)?'etf':'stock',s:x.symbol,n:x.instrument_name+' ('+x.exchange+')',td:x.symbol+(x.country&&x.country!=='United States'?':'+x.exchange:'')})))).catch(()=>[]);
   const [a,b]=await Promise.all([cr,st]);const ql=q.toLowerCase(),sc=r=>(r.s.toLowerCase()===ql?0:r.s.toLowerCase().startsWith(ql)?1:2);
   const tk=ql.toUpperCase();
   const pl=PLA.filter(x=>ql.includes(x[0])||x[0].startsWith(ql)&&ql.length>=4||x[1]===tk+'.WA').map(x=>({t:'stock',s:x[1],n:x[2]+' (Varšava)',td:x[1],yf:x[1]})).filter(x=>!b.some(y=>y.s===x.s));
   if(m0&&!pl.some(x=>x.s===tk+'.WA')&&!b.some(x=>x.s===tk+'.WA'))pl.unshift({t:'stock',s:tk+'.WA',n:(PLA.find(x=>x[1]===tk+'.WA')||[0,0,tk])[2]+' (Varšava)',td:tk+'.WA',yf:tk+'.WA'});
-  const ab=[...a,...b].sort((x,y)=>sc(x)-sc(y));if(m0)ab.sort((x,y)=>(/\.WA$/.test(y.s)?1:0)-(/\.WA$/.test(x.s)?1:0));return [...pl,...ab]}
+  /* pořadí: nahoře skutečná akcie z hlavní burzy (nebo velká kryptoměna), pak ostatní, tokenizované akcie (xStock, Ondo, bStocks…) až na konci */
+  const TOK=/xstock|tokeni[sz]ed|bstocks|ondo|robinhood|prestock|pre-ipo|backpack|\(reality\)|eqx|wrapped|synthetic|dinari|mirror|\bon\b chain/i;
+  const MAJ=/\((nasdaq|nyse|nysearca|nyse arca|nyse american|cboe|bats|xetra|london|lse|paris|amsterdam|frankfurt|toronto|warsaw|varšava|praha|prague|milan|madrid|swiss|six|vienna|helsinki|stockholm|oslo|copenhagen|tokyo|hong kong)/i;
+  const tok=r=>r.t==='crypto'&&(TOK.test(r.n||'')||/(X|ON|B)$/.test(r.s)&&b.some(y=>r.s.startsWith(String(y.s).split('.')[0])&&r.s.length>String(y.s).split('.')[0].length));
+  const nm=r=>String(r.n||'').toLowerCase(),hit=r=>r.s.toLowerCase()===ql||r.s.toLowerCase().startsWith(ql)||nm(r).startsWith(ql)||nm(r).includes(' '+ql)||nm(r).replace(/[^a-z0-9]/g,'').startsWith(ql.replace(/[^a-z0-9]/g,''));
+  const score=(r,i)=>{if(r.t==='crypto'){if(tok(r))return 900+i;const big=r.rk&&r.rk<=100&&hit(r);return big?(r.s.toLowerCase()===ql||nm(r)===ql?0:50)+i:400+sc(r)*20+i}
+    const us=!/\./.test(r.s)&&MAJ.test(r.n||''),maj=MAJ.test(r.n||'');return (hit(r)?(us?100:maj?150:250):300)+sc(r)*5+i};
+  if(/space\s*x/.test(ql)&&!b.some(x=>x.s==='SPCX'))b.unshift({t:'stock',s:'SPCX',n:'SpaceX (NASDAQ)',td:'SPCX',yf:'SPCX'});
+  const ab=[...a.map((r,i)=>({r,k:score(r,i)})),...b.map((r,i)=>({r,k:score(r,i)}))].sort((x,y)=>x.k-y.k).map(x=>x.r);if(m0)ab.sort((x,y)=>(/\.WA$/.test(y.s)?1:0)-(/\.WA$/.test(x.s)?1:0));return [...pl,...ab]}
 /* ceny k návrhům v našeptávači */
 const pCache={};
 async function fillPrices(list,box){const cg=list.filter(r=>r.cg&&!r.own),stx=list.filter(r=>!r.cg&&!r.own&&(r.yf||r.td));
@@ -927,6 +935,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['54','13. 12. 2026',['Hledání: nahoře je vždy skutečná akcie z hlavní burzy (např. TSLA, SPCX) nebo velká kryptoměna, tokenizované akcie (xStock, Ondo, bStocks…) až na konci']],
  ['53','13. 12. 2026',['Portfolio z OKX/Binance se samo obnovuje ze stavu na burze (při otevření a spuštění, nejvýš jednou za 5 min) + tlačítko ⟳ Obnovit','Widget: po ⟳ běží 30 s odpočet, než jde obnovit znovu']],
  ['52','13. 12. 2026',['Ikony portfolií (💼 💰 💵 🪙 🏦 🐻 📈 💎, souhrn 📊), „auto“ dá logo brokera podle názvu','Souhrn portfolií: sečte vybraná portfolia, jde přidat i do widgetu']],
  ['51','13. 12. 2026',['Nastavení widgetu: u každé položky je vidět aktuální hodnota v měně, kterou máš vybranou']],
