@@ -56,7 +56,14 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .lg img{width:100%;height:100%;object-fit:contain}
 .lg.m-XAU{background:linear-gradient(135deg,#f6d365,#b8901c);color:#3a2a00;font-size:15px}.lg.m-XAG{background:linear-gradient(135deg,#f2f4f6,#8e98a3);color:#20252b;font-size:15px}
 .sy{font-size:17px;line-height:1.2;font-weight:800;white-space:nowrap}
-.sy .fs{font-size:15px;color:var(--mut);margin-left:3px;cursor:pointer}.sy .fs.on{color:var(--acc)}
+.sy .fs{font-size:20px;color:var(--mut);margin-left:4px;cursor:pointer;display:inline-block;padding:2px 4px;margin:-2px 0 -2px 0;line-height:1;vertical-align:-1px;transition:color .2s}
+.fs.glow{animation:fsGlow .6s ease-out}.fs.fade{animation:fsFade .6s ease-out}
+@keyframes fsGlow{0%{transform:scale(.8);text-shadow:none}40%{transform:scale(1.45);color:#ffe066;text-shadow:0 0 10px #f5c518,0 0 22px #f5c518}100%{transform:scale(1);text-shadow:0 0 0 transparent}}
+@keyframes fsFade{0%{color:var(--acc);text-shadow:0 0 8px #f5c518;transform:scale(1.1)}60%{color:#7a6a20;text-shadow:none;transform:scale(.85);opacity:.6}100%{transform:scale(1);opacity:1}}
+#list .cd>.lpm{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:space-around;background:#0d0f12;border-radius:16px;animation:lpin .18s ease-out}
+.lpm button{background:none;border:0;color:var(--ink);font:600 13px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 18px}.lpm i{font-style:normal;font-size:22px}.lpm .lpd{color:var(--down)}
+.lpmv{color:var(--acc);font-weight:700}.cd.lpon{outline:2px solid var(--acc);outline-offset:-2px}.cd.lpdrag{z-index:20;box-shadow:0 14px 30px rgba(0,0,0,.8);transition:none}
+@keyframes lpin{from{opacity:0}to{opacity:1}}#toast .tu{pointer-events:auto;background:none;border:0;color:var(--acc);font-weight:800;margin-left:10px;font-size:inherit}.sy .fs.on{color:var(--acc)}
 .nm{color:var(--sub);font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex{font-size:11.5px;font-weight:600;color:var(--sub);margin-top:1px}
 .pr{font-size:16px;font-weight:700;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
@@ -426,7 +433,7 @@ function logo(i,q){if(i.t==='pf')return pfIcon(i.pf||pfById(i.id)||{n:i.s},32);i
   if(i.t==='metal')return i.s==='XAU'?'Au':i.s==='XAG'?'Ag':esc(i.s.slice(0,4));
   return esc(i.s.slice(0,4))}
 function order(){return [...S.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0))}
-function render(){
+function render(){if(S.lpWait&&document.querySelector('#list .lpm')){S.rq=1;return}
   $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
   $('#favB').classList.toggle('on',S.favOnly);
   const g=S.glob;$('#sCap').textContent=g?cmp(conv(g.cap)):'–';$('#sCapC').className='sm '+cls(g?.ch);$('#sCapC').textContent=g?pct(g.ch):'';
@@ -996,10 +1003,37 @@ async function loadNews(i){const box=$('#dNews');if(!box)return;const my=i;const
   L('zprávy '+i.s+': '+news.length)}
 document.addEventListener('click',e=>{const a=e.target.closest('.nw');if(!a)return;e.preventDefault();const u=a.dataset.url;if(!/^https:\/\//.test(u))return;if(APP&&APP.openUrl)APP.openUrl(u);else window.open(u,'_blank')});
 
+/* podržení karty v seznamu: menu Alarm / Smazat, držením dál přesun prstem (jako v Receptáři) */
+function toastU(t,fn){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.innerHTML=esc(t)+' <button class="tu">Zpět</button>';e.querySelector('.tu').onclick=ev=>{ev.stopPropagation();fn();e.classList.remove('on')};
+  e.classList.add('on');clearTimeout(S.toT);S.toT=setTimeout(()=>e.classList.remove('on'),5000)}
+function lpClose(){document.querySelectorAll('#list .lpm').forEach(x=>x.remove());document.querySelectorAll('#list .cd.lpon').forEach(x=>x.classList.remove('lpon','lpdrag'));if(S.lpWait){S.lpWait=0;render()}}
+(function(){let st=null,t1=0,t2=0,drag=null,sup=0;const box=$('#list');
+  const pt=e=>e.touches?e.touches[0]:e;
+  const menu=c=>{lpClose();c.classList.add('lpon');const m=document.createElement('div');m.className='lpm';m.innerHTML='<button data-lpa="al"><i>🔔</i>Alarm</button><button data-lpa="del" class="lpd"><i>🗑</i>Smazat</button>';c.appendChild(m);try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}};
+  const startDrag=c=>{const m=c.querySelector('.lpm');if(m)m.innerHTML='<div class="lpmv">✋ Přesuň prstem</div>';c.classList.add('lpdrag');drag={c};try{navigator.vibrate&&navigator.vibrate(35)}catch(e){}};
+  const down=e=>{if(W)return;const c=e.target.closest&&e.target.closest('#list .cd');if(!c||e.target.closest('.lpm')||e.target.closest('.fs'))return;if(e.button>0)return;const p=pt(e);st={c,x:p.clientX,y:p.clientY};clearTimeout(t1);clearTimeout(t2);
+    t1=setTimeout(()=>{if(!st)return;sup=1;menu(c);S.lpWait=1;t2=setTimeout(()=>{if(st&&st.c===c)startDrag(c)},700)},480)};
+  const move=e=>{if(!st)return;const p=pt(e);
+    if(drag){e.preventDefault();const c=drag.c;c.style.transform=`translateY(${p.clientY-st.y}px) scale(1.03)`;c.style.pointerEvents='none';const u=document.elementFromPoint(p.clientX,p.clientY);c.style.pointerEvents='';const o=u&&u.closest&&u.closest('#list .cd');
+      if(o&&o!==c){const r=o.getBoundingClientRect(),after=p.clientY>r.top+r.height/2,b=c.getBoundingClientRect();box.insertBefore(c,after?o.nextSibling:o);const b2=c.getBoundingClientRect();st.y+=b2.top-b.top;c.style.transform=`translateY(${p.clientY-st.y}px) scale(1.03)`}return}
+    if(Math.abs(p.clientX-st.x)>10||Math.abs(p.clientY-st.y)>10){clearTimeout(t1);clearTimeout(t2);if(!st.c.querySelector('.lpm'))st=null}};
+  const up=()=>{clearTimeout(t1);clearTimeout(t2);if(drag){const ids=[...box.querySelectorAll('.cd')].map(x=>x.dataset.id),set=new Set(ids),pos=[];S.items.forEach((it,k)=>{if(set.has(it.id))pos.push(k)});
+      const by=new Map(S.items.map(i=>[i.id,i])),old=[...S.items];pos.forEach((k,n)=>S.items[k]=by.get(ids[n]));save('items',S.items);L('seznam: přesunuto '+(drag.c.dataset.id||''));drag.c.style.transform='';drag=null;S.lpWait=0;lpClose();render();
+      if(old.some((x,k)=>x!==S.items[k]))toast('Pořadí uloženo');sup=1;setTimeout(()=>sup=0,400)}else if(sup)setTimeout(()=>sup=0,400);st=null};
+  box.addEventListener('touchstart',down,{passive:true});document.addEventListener('touchmove',move,{passive:false});document.addEventListener('touchend',up);document.addEventListener('touchcancel',up);
+  box.addEventListener('mousedown',down);document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
+  box.addEventListener('contextmenu',e=>{if(e.target.closest('.cd'))e.preventDefault()});
+  document.addEventListener('click',e=>{if(sup){sup=0;e.stopPropagation();e.preventDefault();return}
+    const a=e.target.closest&&e.target.closest('#list [data-lpa]');if(a){e.stopPropagation();const id=a.closest('.cd').dataset.id,it=itemOf(id);lpClose();if(!it)return;
+      if(a.dataset.lpa==='al')openAlarms(id);
+      else{const k=S.items.indexOf(it);S.items.splice(k,1);save('items',S.items);render();L('seznam: smazáno '+it.s);toastU(it.s+' smazáno',()=>{if(!itemOf(id)){S.items.splice(Math.min(k,S.items.length),0,it);save('items',S.items);render();L('seznam: vráceno '+it.s)}})}
+      return}
+    if(document.querySelector('#list .lpm')&&!(e.target.closest&&e.target.closest('.lpm'))){e.stopPropagation();e.preventDefault();lpClose()}},true);
+})();
 /* events */
 document.addEventListener('click',e=>{const t=e.target;
   if(t.dataset.tab){S.tab=t.dataset.tab;render()}
-  else if(t.dataset.fav){const i=S.items.find(x=>x.id===t.dataset.fav);if(i){i.fav=i.fav?0:1;save('items',S.items);render()}}
+  else if(t.dataset.fav){const i=S.items.find(x=>x.id===t.dataset.fav);if(i){i.fav=i.fav?0:1;save('items',S.items);t.classList.remove('on','glow','fade');void t.offsetWidth;t.classList.add(i.fav?'glow':'fade');if(i.fav)t.classList.add('on');clearTimeout(S.favT);S.favT=setTimeout(render,650)}}
   else if(t.closest('[data-tr]')){const x=S.trend[+t.closest('[data-tr]').dataset.tr];const id='crypto:'+x.id;
     if(S.items.some(i=>i.id===id))openDet(id);else{addItem({t:'crypto',s:String(x.s).toUpperCase(),n:x.n,cg:x.id})}}
   else if(t.closest('.cd')&&!W)openDet(t.closest('.cd').dataset.id);
@@ -1019,6 +1053,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['62','13. 12. 2026',['Podržení položky v seznamu: Alarm nebo Smazat (jde vrátit), držením dál přesun prstem','Větší hvězdička: při přidání se rozzáří, při odebrání vyhasne']],
  ['61','13. 12. 2026',['Colt CZ: když Yahoo nezná starý ticker, apka sama najde nový','Logo Fio i pro názvy jako FioBroker','Přesnější záznam importu v hlášení']],
  ['60','13. 12. 2026',['Import screenů z Fio: nákupy s datem a cenou, bez duplicit','Nákupy vidíš u položky v portfoliu','Alarmy: posuvník ceny a %, výběr zvuku, hlasitost a tlačítko Test','Logo Primoco']],
  ['59','13. 12. 2026',['Štítek „Akcie NASDAQ“ / „Token“ v seznamu, v nastavení widgetu, v hledání i ve widgetu, aby šlo poznat SPCX (akcie) od SPCXB (token)']],
