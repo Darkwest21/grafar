@@ -103,7 +103,8 @@
                 android:gravity="center"
                 android:textColor="#F2B33D"
                 android:textStyle="bold"
-                android:textSize="11sp"
+                android:textSize="10sp"
+                android:maxLines="1"
                 android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>

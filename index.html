@@ -935,6 +935,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['56','13. 12. 2026',['Widget: odpočet ve žlutém kroužku je zpět a už nejde do mínusu, po 30 s se vrátí ⟳']],
  ['55','13. 12. 2026',['Widget: místo odpočtu je ⟳ po obnově 30 s jen ztlumené (šedé), pak zase žluté']],
  ['54','13. 12. 2026',['Hledání: nahoře je vždy skutečná akcie z hlavní burzy (např. TSLA, SPCX) nebo velká kryptoměna, tokenizované akcie (xStock, Ondo, bStocks…) až na konci']],
  ['53','13. 12. 2026',['Portfolio z OKX/Binance se samo obnovuje ze stavu na burze (při otevření a spuštění, nejvýš jednou za 5 min) + tlačítko ⟳ Obnovit','Widget: po ⟳ běží 30 s odpočet, než jde obnovit znovu']],

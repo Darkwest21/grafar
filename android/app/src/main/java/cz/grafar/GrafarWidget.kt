@@ -49,7 +49,12 @@ class GrafarWidget : AppWidgetProvider() {
                     update(context.applicationContext, if (manual) (if (a == ACTION_PERIOD) t0 + 600 else t0) else 0L)
                     // po zobrazení nového písmena ještě 0,2 s klepnutí nebrat
                     if (manual) Data.prefs(context).edit().putLong("perLock", System.currentTimeMillis() - 8000 + 200).commit()
-                    if (a == ACTION_REFRESH) startCool(context.applicationContext)
+                    if (a == ACTION_REFRESH) {
+                        startCool(context.applicationContext)
+                        // konec odpočtu přesně po 30 s (budík je jen záloha), aby čas nešel do mínusu
+                        val app = context.applicationContext
+                        Thread { try { Thread.sleep(COOL_MS + 150) } catch (e: Exception) { }; coolState(app) }.start()
+                    }
                 } finally {
                     pending.finish()
                 }
@@ -70,7 +75,7 @@ class GrafarWidget : AppWidgetProvider() {
             Data.prefs(c).edit().putLong("rfCool", until).commit()
             try {
                 val am = c.getSystemService(android.app.AlarmManager::class.java)
-                am.set(android.app.AlarmManager.ELAPSED_REALTIME, android.os.SystemClock.elapsedRealtime() + COOL_MS + 300,
+                am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME, android.os.SystemClock.elapsedRealtime() + COOL_MS + 300,
                     PendingIntent.getBroadcast(c, 9, Intent(c, GrafarWidget::class.java).setAction(ACTION_COOL_END), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             } catch (e: Exception) { }
             coolState(c)
@@ -80,13 +85,15 @@ class GrafarWidget : AppWidgetProvider() {
         fun coolView(c: Context, v: RemoteViews) {
             val left = Data.prefs(c).getLong("rfCool", 0L) - System.currentTimeMillis()
             if (left > 0) {
-                // během čekání jen ztlumené ⟳, bez čísel; klepnutí nic nedělá
-                v.setTextViewText(R.id.refresh, "⟳")
-                v.setTextColor(R.id.refresh, Color.parseColor("#8B949E"))
-                v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_dim)
+                // během čekání odpočet sekund ve žlutém kroužku; klepnutí nic nedělá
+                v.setTextViewText(R.id.refresh, "")
+                v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_busy)
                 v.setViewVisibility(R.id.busy, android.view.View.GONE)
-                v.setViewVisibility(R.id.cool, android.view.View.GONE)
+                v.setChronometer(R.id.cool, android.os.SystemClock.elapsedRealtime() + left, "%s", true)
+                v.setChronometerCountDown(R.id.cool, true)
+                v.setViewVisibility(R.id.cool, android.view.View.VISIBLE)
             } else {
+                v.setChronometer(R.id.cool, android.os.SystemClock.elapsedRealtime(), "%s", false)
                 v.setViewVisibility(R.id.cool, android.view.View.GONE)
                 v.setTextViewText(R.id.refresh, "⟳")
                 v.setTextColor(R.id.refresh, Color.parseColor("#111111"))
