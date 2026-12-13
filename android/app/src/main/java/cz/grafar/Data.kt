@@ -7,8 +7,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-data class Item(val s: String, val cg: String?, val td: String?, val yf: String?, val n: String?, val t: String?, val img: String?, val img2: String?, val cur: String? = null, val h: List<Pair<Item, Double>>? = null)
-data class Row(val s: String, val price: Double?, val change: Double?, val name: String? = null, val logo: android.graphics.Bitmap? = null, val badge: String = "", val cur: String = "USD")
+data class Item(val s: String, val cg: String?, val td: String?, val yf: String?, val n: String?, val t: String?, val img: String?, val img2: String?, val cur: String? = null, val h: List<Pair<Item, Double>>? = null, val hid: Boolean = false)
+data class Row(val s: String, val price: Double?, val change: Double?, val name: String? = null, val logo: android.graphics.Bitmap? = null, val badge: String = "", val cur: String = "USD", val hid: Boolean = false)
 data class Result(val cur: String, val rows: List<Row>, val error: String?)
 
 object Data {
@@ -105,7 +105,7 @@ object Data {
         fun parse(o: JSONObject): Item {
             val ha = o.optJSONArray("h")
             val h = if (ha == null) null else (0 until ha.length()).map { ha.getJSONObject(it) }.map { Pair(parse(it), it.optDouble("q", 0.0)) }
-            return Item(o.optString("s", "?"), opt(o, "cg"), opt(o, "td"), opt(o, "yf"), opt(o, "n"), opt(o, "t"), opt(o, "img"), opt(o, "img2"), opt(o, "cur"), h)
+            return Item(o.optString("s", "?"), opt(o, "cg"), opt(o, "td"), opt(o, "yf"), opt(o, "n"), opt(o, "t"), opt(o, "img"), opt(o, "img2"), opt(o, "cur"), h, o.optInt("hid", 0) == 1)
         }
         val items = (0 until arr.length()).map { parse(arr.getJSONObject(it)) }.take(max)
         // portfolia: ceny se stahují za všechny jejich položky
@@ -191,7 +191,7 @@ object Data {
                 }
                 val n = i.h?.size ?: 0
                 return@map Row(i.s, if (ok > 0) v * (usdRates[rc] ?: Double.NaN) else null, if (ok > 0 && v0 > 0) (v / v0 - 1) * 100 else null,
-                    "Portfolio · " + n + " pol." + (if (ok < n) " (" + (n - ok) + " bez ceny)" else ""), null, "💼", rc)
+                    "Portfolio · " + n + " pol." + (if (ok < n) " (" + (n - ok) + " bez ceny)" else ""), null, "💼", rc, i.hid)
             }
             val q = quotes[if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)]
             val badge = when (i.s.uppercase()) { "XAU" -> "Au"; "XAG" -> "Ag"; else -> i.s.take(4) }

@@ -146,7 +146,7 @@ class GrafarWidget : AppWidgetProvider() {
                     row.setTextViewText(R.id.badge, r.badge)
                     if (r.badge == "💼") row.setTextViewTextSize(R.id.badge, android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
                 }
-                row.setTextViewText(R.id.price, fmt(r.price, r.cur))
+                row.setTextViewText(R.id.price, if (r.hid) "•••• " + r.cur else fmt(r.price, r.cur))
                 row.setTextViewText(R.id.chg, pct(r.change))
                 row.setTextColor(R.id.chg, if ((r.change ?: 0.0) >= 0) Color.parseColor("#2FBF71") else Color.parseColor("#F0504A"))
                 row.setViewVisibility(R.id.div, if (ri == res.rows.size - 1) android.view.View.INVISIBLE else android.view.View.VISIBLE)
