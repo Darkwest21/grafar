@@ -191,7 +191,7 @@ object Data {
                 }
                 val n = i.h?.size ?: 0
                 return@map Row(i.s, if (ok > 0) v * (usdRates[rc] ?: Double.NaN) else null, if (ok > 0 && v0 > 0) (v / v0 - 1) * 100 else null,
-                    "Portfolio · " + n + " pol." + (if (ok < n) " (" + (n - ok) + " bez ceny)" else ""), null, "💼", rc, i.hid)
+                    (i.n ?: "Portfolio") + " · " + n + " pol." + (if (ok < n) " (" + (n - ok) + " bez ceny)" else ""), Logos.get(c, i.img, i.img2), "💼", rc, i.hid)
             }
             val q = quotes[if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)]
             val badge = when (i.s.uppercase()) { "XAU" -> "Au"; "XAG" -> "Ag"; else -> i.s.take(4) }

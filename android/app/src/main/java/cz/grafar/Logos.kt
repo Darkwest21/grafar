@@ -19,6 +19,13 @@ object Logos {
 
     fun get(c: Context, url: String?, url2: String?): Bitmap? {
         for (u in listOfNotNull(url, url2)) {
+            if (u.startsWith("data:image/png;base64,")) {
+                try {
+                    val b = android.util.Base64.decode(u.substringAfter(","), android.util.Base64.DEFAULT)
+                    BitmapFactory.decodeByteArray(b, 0, b.size)?.let { return Bitmap.createScaledBitmap(it, SIZE, SIZE, true) }
+                } catch (e: Exception) { }
+                continue
+            }
             if (!u.startsWith("https://")) continue
             val dir = File(c.filesDir, "logos").apply { mkdirs() }
             val f = File(dir, key(u) + ".png")
