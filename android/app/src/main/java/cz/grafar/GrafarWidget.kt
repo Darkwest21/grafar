@@ -18,6 +18,12 @@ class GrafarWidget : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val a = intent.action
+        if (a == ACTION_COOL_END) { coolState(context.applicationContext); return }
+        if (a == ACTION_REFRESH) {
+            // odpočet: ⟳ ve widgetu jde použít nejvýš jednou za 30 s, aby zdroje dat neblokovaly
+            val left = Data.prefs(context).getLong("rfCool", 0L) - System.currentTimeMillis()
+            if (left > 0) { Log.add(context, "widget: ⟳ ignorováno, odpočet ještě " + (left / 1000) + " s"); coolState(context.applicationContext); return }
+        }
         if (a == ACTION_PERIOD || a == ACTION_REFRESH) {
             // pojistka proti divokému klepání (⟳ i období): dokud se načítá (max 8 s) a ještě 0,2 s potom, další klepnutí se ignorují
             val pp = Data.prefs(context)
@@ -43,6 +49,7 @@ class GrafarWidget : AppWidgetProvider() {
                     update(context.applicationContext, if (manual) (if (a == ACTION_PERIOD) t0 + 600 else t0) else 0L)
                     // po zobrazení nového písmena ještě 0,2 s klepnutí nebrat
                     if (manual) Data.prefs(context).edit().putLong("perLock", System.currentTimeMillis() - 8000 + 200).commit()
+                    if (a == ACTION_REFRESH) startCool(context.applicationContext)
                 } finally {
                     pending.finish()
                 }
@@ -55,6 +62,48 @@ class GrafarWidget : AppWidgetProvider() {
     companion object {
         const val ACTION_REFRESH = "cz.grafar.REFRESH"
         const val ACTION_PERIOD = "cz.grafar.PERIOD"
+        const val ACTION_COOL_END = "cz.grafar.COOL_END"
+        const val COOL_MS = 30_000L
+
+        fun startCool(c: Context) {
+            val until = System.currentTimeMillis() + COOL_MS
+            Data.prefs(c).edit().putLong("rfCool", until).commit()
+            try {
+                val am = c.getSystemService(android.app.AlarmManager::class.java)
+                am.set(android.app.AlarmManager.ELAPSED_REALTIME, android.os.SystemClock.elapsedRealtime() + COOL_MS + 300,
+                    PendingIntent.getBroadcast(c, 9, Intent(c, GrafarWidget::class.java).setAction(ACTION_COOL_END), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            } catch (e: Exception) { }
+            coolState(c)
+        }
+
+        /* ⟳ podle odpočtu: během něj zlatý odpočet sekund, potom zase ⟳ */
+        fun coolView(c: Context, v: RemoteViews) {
+            val left = Data.prefs(c).getLong("rfCool", 0L) - System.currentTimeMillis()
+            if (left > 0) {
+                v.setTextViewText(R.id.refresh, "")
+                v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_busy)
+                v.setViewVisibility(R.id.busy, android.view.View.GONE)
+                v.setChronometer(R.id.cool, android.os.SystemClock.elapsedRealtime() + left, "%s", true)
+                v.setChronometerCountDown(R.id.cool, true)
+                v.setViewVisibility(R.id.cool, android.view.View.VISIBLE)
+            } else {
+                v.setChronometer(R.id.cool, android.os.SystemClock.elapsedRealtime(), "%s", false)
+                v.setViewVisibility(R.id.cool, android.view.View.GONE)
+                v.setTextViewText(R.id.refresh, "⟳")
+                v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn)
+                v.setViewVisibility(R.id.busy, android.view.View.GONE)
+            }
+        }
+
+        fun coolState(c: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(c)
+                val ids = mgr.getAppWidgetIds(ComponentName(c, GrafarWidget::class.java))
+                val v = RemoteViews(c.packageName, R.layout.widget)
+                coolView(c, v)
+                mgr.partiallyUpdateAppWidget(ids, v)
+            } catch (e: Exception) { }
+        }
         private fun perLabel(p: String) = p.uppercase()
 
         /* jen jedno načítání najednou; když přijde další požadavek během načítání, proběhne ještě jednou hned potom */
@@ -111,6 +160,7 @@ class GrafarWidget : AppWidgetProvider() {
                 v.setTextViewText(R.id.refresh, "")
                 v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_busy)
                 v.setViewVisibility(R.id.busy, android.view.View.VISIBLE)
+                v.setViewVisibility(R.id.cool, android.view.View.GONE)
                 v.setTextViewText(R.id.info, "Načítám…")
                 mgr.partiallyUpdateAppWidget(ids, v)
             } catch (e: Exception) { }
@@ -176,9 +226,7 @@ class GrafarWidget : AppWidgetProvider() {
                 Intent(c, MainActivity::class.java).putExtra("open", "home")
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
-            v.setTextViewText(R.id.refresh, "⟳")
-            v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn)
-            v.setViewVisibility(R.id.busy, android.view.View.GONE)
+            coolView(c, v)
             mgr.updateAppWidget(ids, v)
             Log.add(c, "widget: hotovo, " + res.rows.count { it.price != null } + "/" + res.rows.size + " cen" + (res.error?.let { ", chybí: $it" } ?: ""))
         }

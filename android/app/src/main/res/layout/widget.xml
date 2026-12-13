@@ -96,6 +96,15 @@
                 android:indeterminate="true"
                 android:indeterminateTint="#F2B33D"
                 android:visibility="gone" />
+            <Chronometer
+                android:id="@+id/cool"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:textColor="#F2B33D"
+                android:textStyle="bold"
+                android:textSize="11sp"
+                android:visibility="gone" />
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>
