@@ -80,16 +80,16 @@ class GrafarWidget : AppWidgetProvider() {
         fun coolView(c: Context, v: RemoteViews) {
             val left = Data.prefs(c).getLong("rfCool", 0L) - System.currentTimeMillis()
             if (left > 0) {
-                v.setTextViewText(R.id.refresh, "")
-                v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_busy)
+                // během čekání jen ztlumené ⟳, bez čísel; klepnutí nic nedělá
+                v.setTextViewText(R.id.refresh, "⟳")
+                v.setTextColor(R.id.refresh, Color.parseColor("#8B949E"))
+                v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn_dim)
                 v.setViewVisibility(R.id.busy, android.view.View.GONE)
-                v.setChronometer(R.id.cool, android.os.SystemClock.elapsedRealtime() + left, "%s", true)
-                v.setChronometerCountDown(R.id.cool, true)
-                v.setViewVisibility(R.id.cool, android.view.View.VISIBLE)
+                v.setViewVisibility(R.id.cool, android.view.View.GONE)
             } else {
-                v.setChronometer(R.id.cool, android.os.SystemClock.elapsedRealtime(), "%s", false)
                 v.setViewVisibility(R.id.cool, android.view.View.GONE)
                 v.setTextViewText(R.id.refresh, "⟳")
+                v.setTextColor(R.id.refresh, Color.parseColor("#111111"))
                 v.setInt(R.id.refresh, "setBackgroundResource", R.drawable.widget_btn)
                 v.setViewVisibility(R.id.busy, android.view.View.GONE)
             }
