@@ -356,7 +356,14 @@ window.grafarHttp=(id,st,body)=>{const p=pend[id];if(!p)return;delete pend[id];s
 const NAT=!!(APP&&APP.httpGet);
 const nget=u=>new Promise((res,rej)=>{const id=String(++pid);pend[id]={res,rej};APP.httpGet(id,u);setTimeout(()=>{if(pend[id]){delete pend[id];rej(new Error('vypršel čas'))}},20000)});
 const nj=async u=>{try{return JSON.parse(await nget(u))}catch(e){L('nativně: '+uShort(u)+' – '+e.message);throw e}};
-const ySym=i=>i.yf||String(i.td||i.s).split(':')[0];
+/* Yahoo občas změní ticker (Colt CZ: CZG.PR → COLT). Při 404 zkusí náhradní a zapamatuje si ho. */
+const YALT={'CZG.PR':['COLT.PR','COLT.AS','CZG.PR'],'COLT.PR':['COLT.AS','CZG.PR'],'PRIUA.PR':['PRIUA.PR'],'CSG.AS':['CSG.PR','CSG.AS']};
+let YFIX={};try{YFIX=JSON.parse(localStorage.getItem('yfix'))||{}}catch(e){}
+const ySym0=i=>i.yf||String(i.td||i.s).split(':')[0];
+const ySym=i=>{const b=ySym0(i);return YFIX[b]||b};
+async function yFix(i){const b=ySym0(i),A=YALT[b];if(!A||!NAT)return false;if(!S.yTry)S.yTry={};if(Date.now()-(S.yTry[b]||0)<6*3600e3)return false;S.yTry[b]=Date.now();
+  for(const c of A){if(c===ySym(i))continue;try{const y=yParse(await nj(yUrl(c,'1d','1d')));if(y&&y.m&&y.m.regularMarketPrice>0){YFIX[b]=c;localStorage.setItem('yfix',JSON.stringify(YFIX));L('Yahoo: '+b+' nahrazeno '+c);syncApp();return true}}catch(e){}}
+  L('Yahoo: pro '+b+' jsem nenašel náhradní ticker');return false}
 const yUrl=(sym,range,iv)=>'https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym)+'?range='+range+'&interval='+iv+'&includePrePost=false';
 const yK=c=>c==='USD'||!c?1:(c==='GBp'||c==='GBX')?1/100/(S.rates.GBP||NaN):1/(S.rates[c]||NaN);
 function yParse(d){const r=d.chart&&d.chart.result&&d.chart.result[0];if(!r)throw new Error((d.chart&&d.chart.error&&d.chart.error.description)||'nenalezeno');
@@ -368,7 +375,7 @@ async function stocks(){
       const pp=y.pts.filter(x=>x[1]>0),lt=pp.length?pp[pp.length-1][0]:0,h=pp.filter(x=>x[0]<=lt-3600e3).pop();
       const wk=w?w.pts.filter(x=>x[1]>0&&x[0]<=Date.now()-7*86400e3).pop():null;
       S.q[qKey(i)]={p,c:pc?(p/pc-1)*100:null,h1:h?(p/h[1]-1)*100:null,d7:wk?(p/wk[1]-1)*100:null,vol:m.regularMarketVolume?m.regularMarketVolume*p:null,sp:pp.length>1?pp.map(x=>x[1]):null,ts:Date.now()}}
-    catch(e){S.err.push(i.s+' ('+e.message+')')}}));return}
+    catch(e){if(/404/.test(e.message)&&await yFix(i)){S.err.push(i.s+' (ticker opraven, načtu při další obnově)');setTimeout(()=>refresh(true),1500)}else S.err.push(i.s+' ('+e.message+')')}}));return}
   const sy=[...new Set(S.items.filter(i=>i.td).map(i=>i.td))];if(!sy.length)return;
   if(!S.kTD){S.err.push('akcie a ETF ve webové verzi potřebují Twelve Data klíč (☰ Menu), v aplikaci ne');return}
   try{const d=await j('https://api.twelvedata.com/quote?symbol='+encodeURIComponent(sy.join(','))+'&apikey='+encodeURIComponent(S.kTD));
@@ -457,7 +464,7 @@ function wCommit(){const ed=S.wEd;S.wEd=false;$('#wset').classList.remove('ed');
   const b=$('#wSave');if(b){b.textContent='✓ Uloženo';b.classList.add('ok');setTimeout(()=>{b.hidden=true;b.classList.remove('ok')},900)}if($('#wset').classList.contains('on'))renderWset()}
 function wItems(){const wl=S.wDraft||load('wl',null);if(!wl)return order().map(i=>({i,on:true,cur:'USD'}));const m=new Map(S.items.map(i=>[i.id,i])),out=[];
   wl.forEach(x=>{if(x.rm){m.delete(x.id);return}if(String(x.id).startsWith('pf:')){const p=pfById(x.id);if(p)out.push({i:pfItem(p),on:x.on!==false,cur:x.cur||p.cur});return}const i=m.get(x.id);if(i){out.push({i,on:x.on!==false,cur:x.cur||'USD'});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true,cur:'USD'}));return out}
-function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>({...x.i,_c:x.cur})).map(i=>{if(i.t==='pf')return pfSync(i);const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {cur:i._c,s:i.s,cg:i.cg||null,td:i.td||null,yf:i.yf||null,n:(isTok(i)?'Token · ':i.t==='stock'&&exOf(i)?'Akcie '+exOf(i)+' · ':'')+(i.n||'')||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>({...x.i,_c:x.cur})).map(i=>{if(i.t==='pf')return pfSync(i);const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {cur:i._c,s:i.s,cg:i.cg||null,td:i.td||null,yf:(i.td||i.yf)?ySym(i):null,n:(isTok(i)?'Token · ':i.t==='stock'&&exOf(i)?'Akcie '+exOf(i)+' · ':'')+(i.n||'')||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
@@ -708,7 +715,7 @@ function pfVal(p){const r=S.rates[p.cur]||NaN;let v=0,v0=0,cost=0,vc=0,nc=0,miss
     if(h.bp>0){const c=h.bp*h.q/(S.rates[h.bc||p.cur]||NaN)*r;if(isFinite(c)){cost+=c;vc+=x;nc++}}});
   const none=pfH(p).length&&miss===pfH(p).length;return {v:none?NaN:v,v0,ch:v0?(v/v0-1)*100:null,cost:nc?cost:null,vc,miss}}
 const pfItem=p=>({id:p.id,t:'pf',s:p.n,n:'Portfolio · '+pfH(p).length+' pol.',pf:p});
-function pfSync(i){const p=i.pf||pfById(i.id),bu=brokerOf(p),k=picOf(p);return {cur:i._c,s:p.n,t:'pf',n:p.sum?'Souhrn':'Portfolio',hid:p.hid?1:0,img:bu||icPng(k)||null,img2:bu?icPng(k):null,h:pfH(p).map(h=>{const it=itemOf(h.iid);return it?{s:it.s,cg:it.cg||null,td:it.td||null,yf:it.yf||null,t:it.t||null,q:h.q}:null}).filter(Boolean)}}
+function pfSync(i){const p=i.pf||pfById(i.id),bu=brokerOf(p),k=picOf(p);return {cur:i._c,s:p.n,t:'pf',n:p.sum?'Souhrn':'Portfolio',hid:p.hid?1:0,img:bu||icPng(k)||null,img2:bu?icPng(k):null,h:pfH(p).map(h=>{const it=itemOf(h.iid);return it?{s:it.s,cg:it.cg||null,td:it.td||null,yf:(it.td||it.yf)?ySym(it):null,t:it.t||null,q:h.q}:null}).filter(Boolean)}}
 const eyeI=h=>h?'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>':'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 function pfLoadMsg(p,x){if(!x.miss){if(p._t0){if(Date.now()-p._t0>3000)L('portfolio '+p.n+': ceny načteny za '+Math.round((Date.now()-p._t0)/1000)+' s');p._t0=0}return ''}
   if(!p._t0){p._t0=Date.now();if(!busy)refresh(true);setTimeout(()=>{if(pfCur===p)renderPf();renderPfs()},45500)}const sec=Math.round((Date.now()-p._t0)/1000),names=p.h.filter(h=>{const i=itemOf(h.iid),q=i&&qOf(i);return !q||q.p==null}).map(h=>(itemOf(h.iid)||{}).s||h.iid);
@@ -731,7 +738,7 @@ chart:'<path d="M3 20h18M5 16l4.5-5 3.5 3 6-7"/><path d="M15 7h4v4"/>',
 gem:'<path d="M6.5 4h11L21 9l-9 11L3 9z"/><path d="M3 9h18M9.5 4 8 9l4 11 4-11-1.5-5"/>',
 sum:'<path d="M18 5H6l6 7-6 7h12"/>'};
 const PICK=['brief','bag','cash','coins','bank','bear','chart','gem'];const EMO={brief:'💼',bag:'💰',cash:'💵',coins:'🪙',bank:'🏦',bear:'🐻',chart:'📈',gem:'💎',sum:'📊',pig:'🐻'};
-const BRK=[[/okx/i,'okx.com'],[/binance/i,'binance.com'],[/xtb|xstation/i,'xtb.com'],[/revolut/i,'revolut.com'],[/trading\s*212|t212/i,'trading212.com'],[/\bfio\b/i,'fio.cz'],[/etoro/i,'etoro.com'],[/coinbase/i,'coinbase.com'],[/kraken/i,'kraken.com'],[/degiro/i,'degiro.com'],[/interactive|ibkr/i,'interactivebrokers.com'],[/bybit/i,'bybit.com'],[/kucoin/i,'kucoin.com'],[/bitpanda/i,'bitpanda.com'],[/anycoin/i,'anycoin.cz'],[/portu/i,'portu.cz'],[/patria/i,'patria.cz'],[/lynx/i,'lynxbroker.cz'],[/saxo/i,'home.saxo'],[/coinmate/i,'coinmate.io'],[/bitstamp/i,'bitstamp.net'],[/trezor/i,'trezor.io'],[/ledger/i,'ledger.com'],[/conseq/i,'conseq.cz'],[/amundi/i,'amundi.cz']];
+const BRK=[[/okx/i,'okx.com'],[/binance/i,'binance.com'],[/xtb|xstation/i,'xtb.com'],[/revolut/i,'revolut.com'],[/trading\s*212|t212/i,'trading212.com'],[/(^|[^a-zà-ž])fio/i,'fio.cz'],[/etoro/i,'etoro.com'],[/coinbase/i,'coinbase.com'],[/kraken/i,'kraken.com'],[/degiro/i,'degiro.com'],[/interactive|ibkr/i,'interactivebrokers.com'],[/bybit/i,'bybit.com'],[/kucoin/i,'kucoin.com'],[/bitpanda/i,'bitpanda.com'],[/anycoin/i,'anycoin.cz'],[/portu/i,'portu.cz'],[/patria/i,'patria.cz'],[/lynx/i,'lynxbroker.cz'],[/saxo/i,'home.saxo'],[/coinmate/i,'coinmate.io'],[/bitstamp/i,'bitstamp.net'],[/trezor/i,'trezor.io'],[/ledger/i,'ledger.com'],[/conseq/i,'conseq.cz'],[/amundi/i,'amundi.cz']];
 const brokerOf=p=>{if(p.ic&&p.ic!=='auto')return null;const b=BRK.find(x=>x[0].test(p.n||''));return b?'https://www.google.com/s2/favicons?domain='+b[1]+'&sz=128':null};
 const picOf=p=>p.sum?(p.ic&&p.ic!=='auto'&&EMO[p.ic]?p.ic:'sum'):(EMO[p.ic]?p.ic:'brief');
 const icSvg=(k,sz)=>`<span class="emo" style="font-size:${Math.round(sz*.95)}px;line-height:1">${EMO[k]||'💼'}</span>`;
@@ -817,7 +824,7 @@ function pfAdd(r){const p=pfCur;if(!p||Date.now()-(S.lastPfA||0)<800)return;S.la
 $('#pQ').addEventListener('input',()=>{clearTimeout(pfT);pfT=setTimeout(pSearch,400)});
 $('#pR').onclick=e=>{const el=e.target.closest('.res');if(!el)return;pfAdd(pfRes[+el.dataset.k])};
 $('#pfRg').onclick=e=>{const b=e.target.closest('button');if(!b)return;pfRng=b.dataset.r;renderPf();pfChart()};
-$('#pfN').onchange=()=>{const v=$('#pfN').value.trim();if(!v||!pfCur)return;pfCur.n=v.slice(0,40);savePfs();renderPfs()};
+$('#pfN').onchange=()=>{const v=$('#pfN').value.trim();if(!v||!pfCur)return;L('portfolio přejmenováno: '+pfCur.n+' → '+v);pfCur.n=v.slice(0,40);savePfs();renderPfs()};
 $('#pfCur').onchange=()=>{if(!pfCur)return;pfCur.cur=$('#pfCur').value;savePfs();renderPf();renderPfs();pfChart()};
 $('#pfH').addEventListener('click',e=>{const p=pfCur;if(!p)return;
   if(e.target.closest('.pe')){const k=+e.target.closest('.ph').dataset.k;pfEdit=pfEdit===k?null:k;renderPf();return}
@@ -922,7 +929,7 @@ $('#imGo').onclick=()=>{imRead();const rows=imRows.filter(r=>r.sym&&r.q>0);if(!r
   const srcs=new Set(rows.map(r=>r.src||'xtb').filter(x=>x!=='fio'));const keep=p.h.filter(h=>h.src==='fio'?!fid.has(h.iid):!(srcs.has(h.src)||(!h.src&&srcs.has('xtb')&&(itemOf(h.iid)||{}).t!=='crypto')));const agg=new Map();
   rows.forEach(r=>{let id,src=r.src||'xtb';if(r.cg){id='crypto:'+r.cg;if(!itemOf(id))S.items.push({t:'crypto',s:r.sym,n:r.n||r.sym,cg:r.cg,id})}else{const st=r.sym;id='stock:'+st;if(!itemOf(id))S.items.push({t:'stock',s:r.xs||st,n:r.n||st,td:st,yf:st,id})}const k=id+'|'+src,o=agg.get(k);if(o){o.q+=r.q}else agg.set(k,{iid:id,q:r.q,bp:r.bp,bc:r.bc,src,...(r.lots&&r.lots.length?{lots:r.lots}:{})})});
   p.h=[...keep,...agg.values()];
-  save('items',S.items);savePfs();L('import: portfolio '+p.n+' nahrazeno, '+rows.length+' pozic');$('#imS').classList.remove('on');openPf(p.id);refresh(true)};
+  save('items',S.items);savePfs();L('import: do portfolia '+p.n+' uloženo '+rows.length+' pozic ('+[...new Set(rows.map(r=>r.src||'xtb'))].join(', ')+')');$('#imS').classList.remove('on');openPf(p.id);refresh(true)};
 
 /* Binance / OKX přes API klíč jen pro čtení: klíče drží nativní část v telefonu */
 const CGM={BTC:'bitcoin',ETH:'ethereum',USDT:'tether',USDC:'usd-coin',BNB:'binancecoin',SOL:'solana',XRP:'ripple',ADA:'cardano',DOGE:'dogecoin',OKB:'okb',TRX:'tron',DOT:'polkadot',LINK:'chainlink',AVAX:'avalanche-2',POL:'polygon-ecosystem-token',MATIC:'matic-network',LTC:'litecoin',SHIB:'shiba-inu',TON:'the-open-network',PEPE:'pepe',SUI:'sui',FDUSD:'first-digital-usd',ATOM:'cosmos',NEAR:'near',APT:'aptos',ARB:'arbitrum',OP:'optimism',UNI:'uniswap',XLM:'stellar',BCH:'bitcoin-cash',ETC:'ethereum-classic',FIL:'filecoin',PAXG:'pax-gold',XAUT:'tether-gold',WLD:'worldcoin-wld',ENA:'ethena',DAI:'dai',EURC:'euro-coin'};
@@ -1012,6 +1019,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['61','13. 12. 2026',['Colt CZ: když Yahoo nezná starý ticker, apka sama najde nový','Logo Fio i pro názvy jako FioBroker','Přesnější záznam importu v hlášení']],
  ['60','13. 12. 2026',['Import screenů z Fio: nákupy s datem a cenou, bez duplicit','Nákupy vidíš u položky v portfoliu','Alarmy: posuvník ceny a %, výběr zvuku, hlasitost a tlačítko Test','Logo Primoco']],
  ['59','13. 12. 2026',['Štítek „Akcie NASDAQ“ / „Token“ v seznamu, v nastavení widgetu, v hledání i ve widgetu, aby šlo poznat SPCX (akcie) od SPCXB (token)']],
  ['58','13. 12. 2026',['Detail položky: „Co se děje“ (pohyb oproti trhu) a poslední zprávy z Yahoo Finance','V nastavení widgetu klepnutí na název nebo logo otevře detail','SpaceX (SPCX) a české akcie mají správné logo']],
