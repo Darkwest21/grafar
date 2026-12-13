@@ -128,6 +128,15 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
+        fun alarmSound(k: String, vol: Int) { Snd.set(this@MainActivity, k, vol) }
+
+        @JavascriptInterface
+        fun alarmTest(k: String, vol: Int) {
+            Snd.set(this@MainActivity, k, vol)
+            Thread { Alarms.notify(this@MainActivity, 4242, "Test alarmu", "Takhle bude vypadat a znít upozornění z Grafáře") }.start()
+        }
+
+        @JavascriptInterface
         fun notifAllowed(): Boolean =
             if (android.os.Build.VERSION.SDK_INT >= 33) checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED else true
 

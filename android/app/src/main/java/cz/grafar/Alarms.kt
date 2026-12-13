@@ -18,7 +18,7 @@ import java.util.Locale
 /* Cenové alarmy: kontrola na pozadí přes AlarmManager (nepřesně, zhruba každých 15–30 min, bez zvláštního oprávnění).
    Každý alarm se spustí jen jednou, pak se označí jako odpálený. */
 object Alarms {
-    private const val CH = "alarmy"
+    private const val CH = "alarmy2"
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
     fun list(c: Context): JSONArray = try {
@@ -50,7 +50,10 @@ object Alarms {
 
     fun notify(c: Context, id: Int, title: String, text: String) {
         val nm = c.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannel(NotificationChannel(CH, "Cenové alarmy", NotificationManager.IMPORTANCE_HIGH))
+        try { nm.deleteNotificationChannel("alarmy") } catch (e: Exception) { }
+        nm.createNotificationChannel(NotificationChannel(CH, "Cenové alarmy", NotificationManager.IMPORTANCE_HIGH).apply {
+            setSound(null, null); enableVibration(true)
+        })
         val open = PendingIntent.getActivity(c, 20, Intent(c, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -62,6 +65,7 @@ object Alarms {
             .setAutoCancel(true)
             .build()
         try { nm.notify(id, n) } catch (e: SecurityException) { Log.add(c, "alarm: oznámení není povolené") }
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) Thread { Snd.play(c) }.start() else Snd.play(c)
     }
 
     fun markFired(c: Context, id: String) {
