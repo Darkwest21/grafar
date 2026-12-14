@@ -366,7 +366,7 @@ const NAT=!!(APP&&APP.httpGet);
 const nget=u=>new Promise((res,rej)=>{const id=String(++pid);pend[id]={res,rej};APP.httpGet(id,u);setTimeout(()=>{if(pend[id]){delete pend[id];rej(new Error('vypršel čas'))}},20000)});
 const nj=async u=>{try{return JSON.parse(await nget(u))}catch(e){L('nativně: '+uShort(u)+' – '+e.message);throw e}};
 /* Yahoo občas změní ticker (Colt CZ: CZG.PR → COLT). Při 404 zkusí náhradní a zapamatuje si ho. */
-const YALT={'CZG.PR':['COLT.PR','COLT.AS','CZG.PR'],'COLT.PR':['COLT.AS','CZG.PR'],'PRIUA.PR':['PRIUA.PR'],'CSG.AS':['CSG.PR','CSG.AS']};
+const YALT={'WPS.L':['EWG.L'],'3CP.DE':['1810.HK','3CP.F'],'BY6.DE':['1211.HK','BY6.F'],'CZG.PR':['COLT.PR','COLT.AS','CZG.PR'],'COLT.PR':['COLT.AS','CZG.PR'],'PRIUA.PR':['PRIUA.PR'],'CSG.AS':['CSG.PR','CSG.AS']};
 let YFIX={};try{YFIX=JSON.parse(localStorage.getItem('yfix'))||{}}catch(e){}
 const ySym0=i=>i.yf||String(i.td||i.s).split(':')[0];
 const ySym=i=>{const b=ySym0(i);return YFIX[b]||b};
@@ -418,7 +418,7 @@ const isTok=i=>i.t==='crypto'&&TOKR.test(i.n||'');
 function exOf(i){const m=String(i.n||'').match(/\(([^()]*)\)\s*$/);if(m&&!TOKR.test(m[1]))return m[1].replace(/NasdaqGS|NasdaqGM|NasdaqCM|NMS/i,'NASDAQ').replace(/^NYQ$/,'NYSE');const y=String(i.yf||i.td||'');const sf=(y.match(/\.([A-Z]+)$/)||[])[1];return sf?({WA:'Varšava',DE:'Xetra',L:'Londýn',PA:'Paříž',AS:'Amsterdam',HE:'Helsinky',PR:'Praha',SW:'Švýcarsko',MI:'Milán',TO:'Toronto',VI:'Vídeň'}[sf]||sf):''}
 function kindTag(i){if(i.t==='pf')return '';if(isTok(i))return 'Token';if(i.t==='stock')return 'Akcie'+(exOf(i)?' '+exOf(i):'');if(i.t==='etf')return 'ETF';if(i.t==='metal')return 'Kov';return 'Krypto'}
 const kChip=(i,sh)=>{const k=sh&&i.t==='stock'&&exOf(i)?exOf(i):kindTag(i);return k?`<span class="kt${isTok(i)?' tok':''}">${esc(k)}</span>`:''};
-const LOV={'VWCE.DE':'vanguard.com','VWRL.AS':'vanguard.com','VUSA.AS':'vanguard.com','SXR8.DE':'ishares.com','SXRV.DE':'ishares.com','EUNL.DE':'ishares.com','CSPX.L':'ishares.com','CNDX.L':'ishares.com',SPCX:'spacex.com',ANT:'anthropic.com','CEZ.PR':'cez.cz','KOMB.PR':'kb.cz','MONET.PR':'moneta.cz','ERBAG.PR':'erstegroup.com','KOFOL.PR':'kofola.cz','CZG.PR':'coltczgroup.com','CSG.AS':'czechoslovakgroup.cz','PRIUA.PR':'primoco.com','BY6.DE':'byd.com','NOKIA.HE':'nokia.com','RHM.DE':'rheinmetall.com'};
+const LOV={'SHELL.AS':'shell.com','1810.HK':'mi.com','3CP.DE':'mi.com','ERCB.DE':'ericsson.com','EWG.L':'eurowag.com','WPS.L':'eurowag.com','NOV.DE':'novonordisk.com','RPI.L':'raspberrypi.com','NNND.F':'tencent.com','0700.HK':'tencent.com','1211.HK':'byd.com','UBI.PA':'ubisoft.com','CATX':'perspectivetherapeutics.com','MPY.WA':'mpay.pl','CDR.WA':'cdprojekt.com','PKN.WA':'orlen.pl','VWCE.DE':'vanguard.com','VWRL.AS':'vanguard.com','VUSA.AS':'vanguard.com','SXR8.DE':'ishares.com','SXRV.DE':'ishares.com','EUNL.DE':'ishares.com','CSPX.L':'ishares.com','CNDX.L':'ishares.com',SPCX:'spacex.com',ANT:'anthropic.com','CEZ.PR':'cez.cz','KOMB.PR':'kb.cz','MONET.PR':'moneta.cz','ERBAG.PR':'erstegroup.com','KOFOL.PR':'kofola.cz','CZG.PR':'coltczgroup.com','CSG.AS':'czechoslovakgroup.cz','PRIUA.PR':'primoco.com','BY6.DE':'byd.com','NOKIA.HE':'nokia.com','RHM.DE':'rheinmetall.com'};
 /* přípony Yahoo, které se berou tak, jak jsou */
 const YSUF=['L','PA','AS','HE','SW','MI','MC','PR','VI','TO','V','HK','T','AX','BR','LS','ST','CO','OL','IR','F','BE','DU','MU','SG','HM','NE','KS','SS','SZ','SA','MX','BD','WA','IS','TA','SI','NS','BO'];
 /* oblíbené názvy, které se hledají česky nebo bez zkratky (ceny ověří našeptávač) */
@@ -428,7 +428,7 @@ const PLA=[['niewiad','GNS.WA','Niewiadów PGM'],['cd projekt','CDR.WA','CD Proj
 function stockLogo(i){const sym=String(i.yf||i.td||i.s).toUpperCase(),b=sym.split(/[.:]/)[0];if(LOV[sym])return ['https://www.google.com/s2/favicons?domain='+LOV[sym]+'&sz=128'];
   {const nn=String(i.n||'')+' '+String(i.nm||''),IS=[[/ishares/i,'ishares.com'],[/vanguard/i,'vanguard.com'],[/xtrackers/i,'xtrackers.com'],[/amundi/i,'amundi.com'],[/spdr/i,'ssga.com'],[/invesco/i,'invesco.com'],[/wisdomtree/i,'wisdomtree.eu'],[/vaneck/i,'vaneck.com']].find(x=>x[0].test(nn));if(IS)return ['https://www.google.com/s2/favicons?domain='+IS[1]+'&sz=128']}
   if(/\.WA$|:WSE$|:GPW$/.test(sym)){const d=PLD[b];return d?['https://www.google.com/s2/favicons?domain='+d+'&sz=128']:[]}
-  if(/\.[A-Z]{1,3}$/.test(sym))return [];
+  if(/\.[A-Z]{1,3}$/.test(sym))return ['https://financialmodelingprep.com/image-stock/'+encodeURIComponent(sym)+'.png'];
   return ['https://assets.parqet.com/logos/symbol/'+encodeURIComponent(b)+'?format=png','https://financialmodelingprep.com/image-stock/'+encodeURIComponent(b)+'.png']}
 function logo(i,q){if(i.t==='pf')return pfIcon(i.pf||pfById(i.id)||{n:i.s},32);if(q&&q.img)return `<img src="${esc(q.img)}" alt="${esc(i.s.slice(0,4))}">`;
   if(i.t==='stock'||i.t==='etf'){const u=stockLogo(i),a=esc(String(i.s).split('.')[0].slice(0,4));if(!u.length)return a;
@@ -930,7 +930,7 @@ function fioParse(pages){const M=new Map();
 const fioMerge=(o,n)=>{const r={...o,lots:[...(o.lots||[])]};let add=0;(n.lots||[]).forEach(l=>{if(!r.lots.some(x=>fioKey(x)===fioKey(l))){r.lots.push(l);add+=(l.side==='s'?-1:1)*l.q}});
   if(n.posQ!=null)r.posQ=n.posQ;else if(o.posQ!=null)r.posQ=+(o.posQ+add).toFixed(8);r.lots.sort((a,b)=>a.d<b.d?-1:1);return fioFin(r)};
 /* XTB nová aplikace: pozice „Název [Akcie] / 2 @ 42.57“ a investiční plány „Název / Aktuálně x % (Cíl y %) / hodnota / zisk“ */
-const XNAME={'anthropic':'ANT','roblox':'RBLX','fortinet':'FTNT','ubiquiti':'UI','spacex':'SPCX','cd projekt red':'CDR.WA','cd projekt':'CDR.WA','allegro':'ALE.WA','shell':'SHELL.AS','sandisk':'SNDK','qualcomm':'QCOM','vici properties':'VICI','grab':'GRAB','dutch bros':'BROS','bigbear.ai':'BBAI','tesla':'TSLA','niewiadow polska grupa militarna':'GNS.WA','perspective therapeutics':'CATX','xerox':'XRX','nokia':'NOKIA.HE','rheinmetall':'RHM.DE','orlen':'PKN.WA','byd':'BY6.DE','kopin':'KOPN','amd':'AMD','intel':'INTC','zhibao technology':'ZBAO','plug power':'PLUG','intrusion':'INTZ','nvidia':'NVDA','eos energy enterprises inc':'EOSE','eos energy enterprises':'EOSE','meta':'META','chevron':'CVX','strategy':'MSTR','visa':'V','toyota':'TM','ubisoft':'UBI.PA','bioage labs':'BIOA','novo nordisk':'NOV.DE','ericsson':'ERCB.DE','xiaomi':'3CP.DE','tencent':'NNND.F','raspberry pi':'RPI.L','eurowag':'WPS.L','apple':'AAPL','microsoft':'MSFT','alphabet':'GOOGL','amazon':'AMZN','netflix':'NFLX','palantir':'PLTR',
+const XNAME={'anthropic':'ANT','roblox':'RBLX','fortinet':'FTNT','ubiquiti':'UI','spacex':'SPCX','cd projekt red':'CDR.WA','cd projekt':'CDR.WA','allegro':'ALE.WA','shell':'SHELL.AS','sandisk':'SNDK','qualcomm':'QCOM','vici properties':'VICI','grab':'GRAB','dutch bros':'BROS','bigbear.ai':'BBAI','tesla':'TSLA','niewiadow polska grupa militarna':'GNS.WA','perspective therapeutics':'CATX','xerox':'XRX','nokia':'NOKIA.HE','rheinmetall':'RHM.DE','orlen':'PKN.WA','byd':'1211.HK','mpay':'MPY.WA','kopin':'KOPN','amd':'AMD','intel':'INTC','zhibao technology':'ZBAO','plug power':'PLUG','intrusion':'INTZ','nvidia':'NVDA','eos energy enterprises inc':'EOSE','eos energy enterprises':'EOSE','meta':'META','chevron':'CVX','strategy':'MSTR','visa':'V','toyota':'TM','ubisoft':'UBI.PA','bioage labs':'BIOA','novo nordisk':'NOV.DE','ericsson':'ERCB.DE','xiaomi':'1810.HK','tencent':'NNND.F','raspberry pi':'RPI.L','eurowag':'EWG.L','apple':'AAPL','microsoft':'MSFT','alphabet':'GOOGL','amazon':'AMZN','netflix':'NFLX','palantir':'PLTR',
   'ftse all-world':'VWCE.DE','core s&p 500':'SXR8.DE','nasdaq 100':'SXRV.DE','core msci world':'EUNL.DE','s&p 500':'SXR8.DE'};
 function xtbNames(pages){const M=new Map();
   (pages||[]).forEach((pg,pi)=>{const L0=(pg.lines||[]).map(l=>({...l,t:String(l.t||'').trim()})).filter(l=>l.t).sort((a,b)=>a.y-b.y||a.x-b.x),H=pg.h||2352,Wd=pg.w||1080;
@@ -950,10 +950,12 @@ function xtbNames(pages){const M=new Map();
     L('import XTB str. '+(pi+1)+': '+(isPlan?'plán '+plan:'pozice')+', '+det.length+' řádků, názvy: '+[...M.values()].map(r=>r.nm).join(', ').slice(0,300))});
   return [...M.values()]}
 async function xtbResolve(){let ch=false;for(const r of imRows){if(!r.nm||r.res)continue;r.res=1;ch=true;
-    let s=XNAME[r.nm.toLowerCase()];if(!s){try{const R=(await searchAll(r.nm)).filter(x=>(x.t==='stock'||x.t==='etf')&&(x.yf||x.td));if(R[0])s=R[0].yf||R[0].td}catch(e){}r.guess=1}
+    let s=XNAME[r.nm.toLowerCase()];if(!s){try{const sc=x=>{const y=x.yf||x.td||'';return /\.(BO|NS|TO|V|CN|KS|KQ|SA|MX|JK|BK|TW|SS|SZ|NE|IL)$/.test(y)?2:/\./.test(y)&&!/\.(WA|DE|F|L|PA|AS|HE|MI|MC|BR|PR|ST|CO|OL|SW|VI|LS|IR)$/.test(y)?1:0};const R=(await searchAll(r.nm)).filter(x=>(x.t==='stock'||x.t==='etf')&&(x.yf||x.td)).map((x,k)=>({x,k,v:sc(x)})).sort((a,b)=>a.v-b.v||a.k-b.k);if(R[0])s=R[0].x.yf||R[0].x.td}catch(e){}r.guess=1}
     if(!s){r.ok=false;continue}r.sym=s;if(!NAT)continue;
     try{const y=yParse(await nj(yUrl(s,'1d','1d')));r.ok=true;r.n=y.m.longName||y.m.shortName||r.nm;const c=String(y.m.currency||'USD');
-      if(r.src==='xtb')r.bc=/^GB[pX]$/.test(c)||c==='GBp'?'GBP':c.toUpperCase();
+      if(r.src==='xtb'){const qc=/^GB[pX]$/.test(c)||c==='GBp'?'GBP':c.toUpperCase(),pU=y.m.regularMarketPrice*y.k;r.bc=qc;
+        /* XTB ukazuje nákupní cenu v měně, ve které obchod proběhl (často EUR i u cizích akcií): vyber měnu, ve které cena dává smysl */
+        if(r.bp>0&&pU>0){let best=null;[qc,'EUR','USD','GBP','PLN','CZK','HKD','CHF','SEK','DKK'].forEach(C=>{const rt=S.rates[C];if(!rt)return;const d=Math.abs(Math.log(r.bp/rt/pU));if(!best||d<best.d-0.05)best={C,d}});if(best&&best.d<1.2)r.bc=best.C}}
       else{const pU=y.m.regularMarketPrice*y.k,pc=pU*(S.rates[r.pc]||NaN);if(pc>0){r.q=+(r.val/pc).toPrecision(6);r.bp=+((r.val-r.gain)/r.q).toPrecision(6);r.bc=r.pc}}}
     catch(e){r.ok=false}
     renderImp()}
@@ -1104,6 +1106,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['70','14. 12. 2026',['Opravené zkratky: Xiaomi 1810.HK, BYD 1211.HK, Eurowag EWG.L (i v uloženém portfoliu)','Import XTB: měna nákupní ceny se odhadne podle ceny, hledání dává přednost evropským a US burzám','Víc log u evropských akcií']],
  ['69','14. 12. 2026',['Import XTB: název se hledá nad řádkem s kusy / Aktuálně, logo už ho nesplete (chyběl FTSE All-World)','Loga ETF podle vydavatele (Vanguard, iShares, Xtrackers, Amundi…)']],
  ['68','14. 12. 2026',['Graf MAX: celá historie (dřív se staré ceny omylem vyřazovaly)','Přibližování grafu dvěma prsty, posun, dvojklepnutím zpět']],
  ['67','14. 12. 2026',['Aktualizace: během čekání je vidět odpočet a co dělat (Otevřít stažené)']],
