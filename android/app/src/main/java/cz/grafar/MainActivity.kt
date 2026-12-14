@@ -82,6 +82,31 @@ class MainActivity : Activity() {
             }
         }
 
+        /* záloha: uloží text do Stažených (bez oprávnění, Android 10+) */
+        @JavascriptInterface
+        fun saveBackup(name: String, text: String): String = try {
+            if (android.os.Build.VERSION.SDK_INT < 29) throw Exception("ukládání do Stažených umí až Android 10")
+            val cv = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS)
+            }
+            val u = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: throw Exception("soubor nejde vytvořit")
+            contentResolver.openOutputStream(u)!!.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+            "ok"
+        } catch (e: Exception) { Log.add(this@MainActivity, "záloha: chyba " + e.message); "err:" + (e.message ?: "") }
+
+        @JavascriptInterface
+        fun pickBackup() {
+            runOnUiThread {
+                try {
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 73)
+                } catch (e: Exception) {
+                    web.evaluateJavascript("window.grafarBackup&&grafarBackup(null," + JSONObject.quote("Výběr souboru se nepodařilo otevřít") + ")", null)
+                }
+            }
+        }
+
         @JavascriptInterface
         fun pickFile() {
             runOnUiThread {
@@ -329,6 +354,21 @@ class MainActivity : Activity() {
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 73) {
+            val u = data?.data
+            if (resultCode != RESULT_OK || u == null) { web.evaluateJavascript("window.grafarBackup&&grafarBackup(null,'')", null); return }
+            Thread {
+                val js = try {
+                    val b = contentResolver.openInputStream(u)!!.use { it.readBytes() }
+                    if (b.size > 5_000_000) throw Exception("soubor je moc velký")
+                    "window.grafarBackup&&grafarBackup(" + JSONObject.quote(String(b, Charsets.UTF_8)) + ",null)"
+                } catch (e: Exception) {
+                    "window.grafarBackup&&grafarBackup(null," + JSONObject.quote("Soubor se nepodařilo načíst: " + e.message) + ")"
+                }
+                runOnUiThread { web.evaluateJavascript(js, null) }
+            }.start()
+            return
+        }
         if (requestCode != 71 && requestCode != 72) return
         val uris = mutableListOf<Uri>()
         data?.clipData?.let { cd -> for (k in 0 until cd.itemCount) uris.add(cd.getItemAt(k).uri) }

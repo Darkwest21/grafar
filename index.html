@@ -205,12 +205,17 @@ body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{
   <h3>Aktualizace</h3>
   <p class="sub" id="uInfo">Nové verze aplikace se stahují z GitHubu, bez účtu a bez serveru.</p>
   <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
-  <div class="acts"><button class="btn" id="uGo" data-upgo hidden>Stáhnout a aktualizovat</button><button class="btn gh" id="uChk">Zkontrolovat aktualizaci</button><button class="btn gh" id="uDl" hidden>Otevřít stažené</button></div>
+  <div class="acts"><button class="btn" id="uOne">Zkontrolovat aktualizaci</button></div><div hidden><button id="uGo" data-upgo hidden></button><button id="uChk"></button><button id="uDl" hidden></button></div>
   <p class="sub" id="uMsg"></p>
   <h3>Widget na plochu</h3>
   <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button><button class="btn gh" id="wsetB">⚙ Nastavení widgetu</button></div>
   <p class="sub" id="apkL">Stáhni si <a href="https://github.com/Darkwest21/grafar/releases/latest/download/grafar.apk">aplikaci Grafář pro Android (APK)</a> a v ní klepni na „Přidat widget na plochu“.</p>
   <p class="sub">Co a v jakém pořadí widget ukáže, nastavíš v Nastavení widgetu (nebo ozubeným kolečkem přímo ve widgetu).</p>
+  <h3>Záloha</h3>
+  <p class="sub">Uloží seznam, portfolia, alarmy, nastavení widgetu a další volby do souboru ve Stažených. Obnovení ze souboru přepíše současná data.</p>
+  <label class="chk"><input type="checkbox" id="bkK"> Přidat i API klíče (Twelve Data, CoinGecko)</label>
+  <div class="acts"><button class="btn" id="bkS">💾 Uložit zálohu</button><button class="btn gh" id="bkR">📂 Obnovit ze zálohy</button></div>
+  <p class="sub" id="bkM"></p>
   <h3>Klíče a obnova</h3>
   <div class="fld"><label for="kTD">Twelve Data API klíč: v aplikaci pro Android není potřeba (akcie bere z Yahoo Finance). Jen pro webovou verzi, zdarma na twelvedata.com.</label><input id="kTD" autocomplete="off"></div>
   <div class="fld"><label for="kCG">CoinGecko Demo klíč (nepovinné)</label><input id="kCG" autocomplete="off"></div>
@@ -507,12 +512,19 @@ function renderUpd(){
   const g=$('#uGo');if(g){const left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;g.hidden=!nw;g.disabled=left>0;
     g.textContent=left>0?'⏳ Staženo, instaluj přes Otevřít stažené · znovu za '+left+' s':'Stáhnout a aktualizovat na verzi '+(S.upd?.n||'')+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'');
     clearTimeout(S.updTk);if(left>0&&nw)S.updTk=setTimeout(renderUpd,1000)}
+  updOne()
 
 }
+/* jedno tlačítko: zkontrolovat → stáhnout a nainstalovat → instalovat (otevřít stažené) */
+function updOne(){const b=$('#uOne');if(!b)return;const nw=updNew(),dl=nw&&S.updDl===S.upd?.n,left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;
+  b.disabled=!!S.chkBusy&&!nw;b.className='btn'+(nw?'':' gh');
+  b.textContent=S.chkBusy&&!nw?'⏳ Kontroluji…':!nw?'🔄 Zkontrolovat aktualizaci':dl||left>0?'📦 Nainstalovat verzi '+S.upd.n+' (otevře Stažené)':'⬇️ Stáhnout a nainstalovat verzi '+S.upd.n+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'');
+  b.dataset.st=!nw?'chk':dl||left>0?'inst':'dl'}
+$('#uOne').onclick=()=>{const st=$('#uOne').dataset.st;if(st==='dl')doUpdate();else if(st==='inst'){L('otevřít stažené');if(APP&&APP.openDownloads)APP.openDownloads();else doUpdate()}else chk().then(updOne)};
 function doUpdate(){if(!S.upd)return;if(S.updT&&Date.now()-S.updT<60000){toast('Stahování už běží, otevírám Stažené.');if(APP&&APP.openDownloads)APP.openDownloads();return}S.updT=Date.now();L('aktualizace na '+S.upd.n);
   if(APP&&APP.installUpdate){updMsg('Stahuji novou verzi…');APP.installUpdate(S.upd.url)}
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
-function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
+function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);if(/^Staženo/.test(t)&&S.upd){S.updDl=S.upd.n;updOne()}['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;
 function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<20*3600000)return;checkUpdate().then(render).catch(()=>{})}
 
@@ -1136,6 +1148,20 @@ function lpClose(){document.querySelectorAll('#list .lpm').forEach(x=>x.remove()
     el.style.transform='translateY('+dy+'px)'});
   const end=()=>{if(!el)return;el.style.transform='';el.classList.remove('drag');el=null;if(moved){const ids=[...B.querySelectorAll('.pfc')].map(x=>x.dataset.pf),m=new Map(S.pfs.map(p=>[p.id,p]));S.pfs=ids.map(id=>m.get(id)).filter(Boolean).concat(S.pfs.filter(p=>!ids.includes(p.id)));savePfs();L('portfolia: pořadí změněno');toast('Pořadí uloženo');renderPfs()}};
   B.addEventListener('pointerup',end);B.addEventListener('pointercancel',end)})();
+/* záloha */
+const BKX=/^(x|log|fix\d+|yfix|rates|q|qc|upd.*)$/;
+function bkMake(){const d={};for(let k=0;k<localStorage.length;k++){const n=localStorage.key(k);if(BKX.test(n))continue;if(!$('#bkK').checked&&/^(kTD|kCG)$/.test(n))continue;const v=localStorage.getItem(n);if(v&&v.length>400000)continue;d[n]=v}
+  return JSON.stringify({app:'grafar',v:APP?curBuild():'web',t:new Date().toISOString(),data:d})}
+$('#bkS').onclick=()=>{const txt=bkMake(),dt=new Date(),nm='grafar-zaloha-'+dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0')+'.json';
+  if(APP&&APP.saveBackup){const r=APP.saveBackup(nm,txt);$('#bkM').textContent=r==='ok'?'Uloženo do Stažených: '+nm:'Uložení se nepovedlo: '+r.replace(/^err:/,'');L('záloha uložena '+r)}
+  else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=nm;a.click();$('#bkM').textContent='Stahuje se '+nm;L('záloha stažena (web)')}};
+function bkRestore(txt){let o;try{o=JSON.parse(txt)}catch(e){$('#bkM').textContent='Tohle není soubor zálohy Grafáře.';return}
+  if(!o||o.app!=='grafar'||!o.data||!o.data.items){$('#bkM').textContent='Tohle není soubor zálohy Grafáře.';return}
+  if($('#bkR').dataset.sure!=='1'){$('#bkR').dataset.sure='1';S.bkTxt=txt;setTimeout(()=>{$('#bkR').dataset.sure='';$('#bkR').textContent='📂 Obnovit ze zálohy'},15000);$('#bkR').textContent='⚠️ Opravdu přepsat? Klepni znovu';$('#bkM').textContent='Záloha z '+new Date(o.t).toLocaleString('cs-CZ')+' (verze '+o.v+'). Současná data se přepíšou.';return}
+  Object.keys(o.data).forEach(k=>{if(!BKX.test(k))localStorage.setItem(k,o.data[k])});localStorage.setItem('fix74','1');L('záloha obnovena z '+o.t);$('#bkM').textContent='Obnoveno. Aplikace se načte znovu…';setTimeout(()=>location.reload(),600)}
+window.grafarBackup=(txt,err)=>{if(!txt){$('#bkM').textContent=err||'';return}bkRestore(txt)};
+$('#bkR').onclick=()=>{if($('#bkR').dataset.sure==='1'&&S.bkTxt){bkRestore(S.bkTxt);return}
+  if(APP&&APP.pickBackup){APP.pickBackup();return}const f=document.createElement('input');f.type='file';f.accept='.json,application/json';f.onchange=()=>{const r=new FileReader();r.onload=()=>bkRestore(String(r.result));if(f.files[0])r.readAsText(f.files[0])};f.click()};
 /* events */
 document.addEventListener('click',e=>{const t=e.target;
   if(t.closest&&t.closest('[data-bulk]')){S.bulk=!S.bulk;S.bSel=new Set();lpClose();L('hromadné úpravy '+(S.bulk?'zapnuty':'vypnuty'));render()}
@@ -1160,6 +1186,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['76','14. 12. 2026',['Menu: Záloha – uložit do Stažených a obnovit ze souboru','Aktualizace jedním tlačítkem: zkontrolovat, stáhnout, nainstalovat']],
  ['75','14. 12. 2026',['Moje portfolia: pořadí přetažením za ≡','Řádek s nákupy z Fio pod položkou opraven, data první a poslední ve správném pořadí','Widget: nová položka „Moje portfolia“ = součet všech portfolií (zapneš v Nastavení widgetu)']],
  ['74','14. 12. 2026',['Widget: ⟳ odpočet bez dlouhého čekání na pozadí (možná příčina „Aplikace nereaguje“)','Nastavení widgetu: klepnutí na položku otevře detail, Zpět vrátí na stejné místo','Seznam: přesun za úchytku ≡ vlevo, podržení jen menu, bez označování textu','✏️ u filtrů: hromadně označit, změnit měnu, smazat','Oprava zdvojených položek a kusů ze starého importu XTB (Tesla 0,1024 ks)']],
  ['73','14. 12. 2026',['Alarm: posuvník u částky opraven, pole a posuvník se teď hýbou spolu']],
@@ -1240,7 +1267,7 @@ $('#nR').onclick=async e=>{const el=e.target.closest('.res');if(!el)return;const
   const it=S.items.find(i=>i.id===r.id);pickItem(it);await refresh(true);if(nItem===it)pickItem(it)};
 $('#nK').onclick=e=>{const b=e.target.closest('button');if(!b)return;nK=b.dataset.k;document.querySelectorAll('#nK button').forEach(x=>x.classList.toggle('on',x===b));$('#nP').hidden=nK!=='p';$('#nC').hidden=nK!=='c';$('#nPs').hidden=nK!=='p';$('#nCs').hidden=nK!=='c'};
 $('#aAll').addEventListener('click',e=>{const b=e.target.closest('[data-adel]');if(b)delAlarm(b.dataset.adel)});
-const chk=async()=>{if(S.chkBusy){toast('Kontrola aktualizace už běží…');return}S.chkBusy=true;setTimeout(()=>S.chkBusy=false,5000);updMsg('Kontroluji…');try{await checkUpdate();render();
+const chk=async()=>{if(S.chkBusy){toast('Kontrola aktualizace už běží…');return}S.chkBusy=true;setTimeout(()=>{S.chkBusy=false;updOne()},5000);updOne();updMsg('Kontroluji…');try{await checkUpdate();render();
   updMsg(!APP?'Poslední verze aplikace: '+S.upd.n+'. Web máš vždy nejnovější.':updNew()?'Je k dispozici nová verze '+S.upd.n+'.':'Máš nejnovější verzi.');
   if(updNew()){save('updSkip',0);render()}}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
 function repText(){let nat='';try{nat=APP&&APP.nativeLog?APP.nativeLog():''}catch(e){}
