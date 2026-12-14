@@ -60,7 +60,16 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .fs.glow{animation:fsGlow .6s ease-out}.fs.fade{animation:fsFade .6s ease-out}
 @keyframes fsGlow{0%{transform:scale(.8);text-shadow:none}40%{transform:scale(1.45);color:#ffe066;text-shadow:0 0 10px #f5c518,0 0 22px #f5c518}100%{transform:scale(1);text-shadow:0 0 0 transparent}}
 @keyframes fsFade{0%{color:var(--acc);text-shadow:0 0 8px #f5c518;transform:scale(1.1)}60%{color:#7a6a20;text-shadow:none;transform:scale(.85);opacity:.6}100%{transform:scale(1);opacity:1}}
-#list .cd>.lpm{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:space-around;background:#0d0f12;border-radius:16px;animation:lpin .18s ease-out}
+#list .cd .cgr{position:absolute!important;left:0;top:0;bottom:0;width:20px;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:16px;opacity:.75;touch-action:none;z-index:3;cursor:grab}
+#list .cd{padding-left:20px!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#list .cd *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tabs .tbE{min-width:38px;padding:7px 10px;font-size:15px;position:sticky;right:0;margin-left:auto;background:var(--bg);box-shadow:-10px 0 10px var(--bg)}.tabs .tbE.on{background:var(--acc);border-color:var(--acc);color:#000}
+#list.bulk .cd{padding-left:36px!important}#list.bulk .cd .ck{position:absolute!important;left:8px;top:50%;margin-top:-11px;width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);background:#0d0f12;z-index:4;display:grid;place-items:center;font-size:13px;color:#000}
+#list.bulk .cd.sel .ck{background:var(--acc);border-color:var(--acc)}
+#list.bulk .cd.sel{outline:2px solid var(--acc);outline-offset:-2px}
+#bulkB{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:40;background:#1a1d22;border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+#bulkB[hidden]{display:none}#bulkB b{flex:1;font-size:14px;white-space:nowrap}#bulkB select{max-width:92px}#bulkB select,#bulkB button{min-height:40px;border-radius:10px;border:1px solid var(--line);background:#0d0f12;color:var(--ink);padding:0 10px;font:600 14px system-ui,sans-serif}#bulkB .bD{color:#ff6b6b}#bulkB .bOk{background:var(--acc);color:#000;border-color:var(--acc)}
+.cd>.lpm{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:space-around;background:#0d0f12;border-radius:16px;animation:lpin .18s ease-out}
 .lpm button{background:none;border:0;color:var(--ink);font:600 13px system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 18px}.lpm i{font-style:normal;font-size:22px}.lpm .lpd{color:var(--down)}
 .lpmv{color:var(--acc);font-weight:700}.cd.lpon{outline:2px solid var(--acc);outline-offset:-2px}.cd.lpdrag{z-index:20;box-shadow:0 14px 30px rgba(0,0,0,.8);transition:none}
 @keyframes lpin{from{opacity:0}to{opacity:1}}#toast .tu{pointer-events:auto;background:none;border:0;color:var(--acc);font-weight:800;margin-left:10px;font-size:inherit}.sy .fs.on{color:var(--acc)}
@@ -443,7 +452,7 @@ function logo(i,q){if(i.t==='pf')return pfIcon(i.pf||pfById(i.id)||{n:i.s},32);i
   return esc(i.s.slice(0,4))}
 function order(){return [...S.items].sort((a,b)=>(b.fav?1:0)-(a.fav?1:0))}
 function render(){if(S.lpWait&&document.querySelector('#list .lpm')){S.rq=1;return}
-  $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('');
+  $('#tabs').innerHTML=TABS.map(([k,n])=>`<button data-tab="${k}" class="${S.tab===k?'on':''}">${n}</button>`).join('')+(W?'':`<button class="tbE${S.bulk?' on':''}" data-bulk="1" aria-label="Hromadné úpravy">✏️</button>`);
   $('#favB').classList.toggle('on',S.favOnly);
   const g=S.glob;$('#sCap').textContent=g?cmp(conv(g.cap)):'–';$('#sCapC').className='sm '+cls(g?.ch);$('#sCapC').textContent=g?pct(g.ch):'';
   $('#sVol').textContent=g?cmp(conv(g.vol)):'–';
@@ -455,12 +464,13 @@ function render(){if(S.lpWait&&document.querySelector('#list .lpm')){S.rq=1;retu
   const it=order().filter(i=>(S.tab==='all'||i.t===S.tab)&&(!S.favOnly||i.fav)).slice(0,W?8:999);
   const rows=it.map(i=>{const q=qOf(i)||{};const sp=q.sp;const up=sp&&sp.length>1?sp[sp.length-1]>=sp[0]:(q.c||0)>=0;
     const m=[[q.h1,'1H'],[q.c,'1D'],[q.d7,'7D']].filter(x=>x[0]!=null&&!isNaN(x[0])).map(([v,l])=>`<span class="${cls(v)}">${pct(v)}</span><span>${l}</span>`).join('')
-    ;const ex=W?'':q.cap?'Kap. '+cmp(conv(q.cap)):q.vol?'Obj. '+cmp(conv(q.vol)):'';
-    const lg=logo(i,q);
-    return `<div class="cd" data-id="${esc(i.id)}">${spark(sp,up)}<div class="lg${i.t==='metal'?' m-'+esc(i.s):''}">${lg}</div>
+    ;const ic0=i.cur&&S.rates[i.cur]?i.cur:S.cur,ex=W?'':q.cap?'Kap. '+cmp(q.cap*(S.rates[ic0]||NaN),ic0):q.vol?'Obj. '+cmp(q.vol*(S.rates[ic0]||NaN),ic0):'';
+    const lg=logo(i,q),ic=i.cur&&S.rates[i.cur]?i.cur:S.cur,cv=v=>v*(S.rates[ic]||NaN);
+    return `<div class="cd${S.bulk&&S.bSel&&S.bSel.has(i.id)?' sel':''}" data-id="${esc(i.id)}">${spark(sp,up)}${W?'':S.bulk?'<span class="ck">✓</span>':'<span class="cgr" aria-label="Přesunout">≡</span>'}<div class="lg${i.t==='metal'?' m-'+esc(i.s):''}">${lg}</div>
     <div><div class="sy">${esc(i.dn||i.s)}<span class="fs ${i.fav?'on':''}" data-fav="${esc(i.id)}" role="button" aria-label="Oblíbené">★</span></div><div class="nm">${S.alarms.some(a=>a.iid===i.id&&!a.done)?'<span class="bell">🔔</span> ':''}${isTok(i)?kChip(i)+' ':''}${i.dn?esc(i.s)+' · ':''}${esc(i.dn?(i.n&&i.n!==i.dn&&i.n!==i.s?i.n:'ETF'):i.n)}</div></div>
-    <div class="pr"><div>${fmt(q.p!=null?conv(q.p):NaN)}</div>${ex?`<div class="ex">${esc(ex)}</div>`:''}</div><div class="mt">${m}</div></div>`}).join('');
+    <div class="pr"><div>${fmt(q.p!=null?cv(q.p):NaN,ic)}</div>${ex?`<div class="ex">${esc(ex)}</div>`:''}</div><div class="mt">${m}</div></div>`}).join('');
   const er=S.err.length?`<div class="msg">Nepodařilo se načíst: ${S.err.map(esc).join(', ')}</div>`:'';
+  $('#list').classList.toggle('bulk',!!S.bulk);bulkBar();
   $('#list').innerHTML=(rows||`<div class="msg">${S.favOnly?'Zatím nemáš oblíbené. Klepni na ★ u položky.':'Tady zatím nic není. Přidej položku lupou nahoře.'}</div>`)+er;
   $('#cur').value=S.cur;
   $('#wU').textContent=new Date().toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit'})+' · '+S.cur;
@@ -540,7 +550,7 @@ async function hist(i){
   return {pts:d.values.map(v=>({t:new Date(v.datetime.replace(' ','T')).getTime(),o:+v.open,h:+v.high,l:+v.low,c:+v.close,v:+v.volume})).reverse(),ohlc:true,vol:true,iv:null,src:'Twelve Data'};
 }
 function openDet(id){cur=S.items.find(i=>i.id===id);if(!cur)return;L('detail '+cur.s);ivSel=null;renderDet();$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart();loadNews(cur)}
-function closeDet(){$('#det').classList.remove('on','fs');document.body.style.overflow='';if(S.detW){S.detW=false;renderWset();$('#wset').classList.add('on')}}
+function closeDet(){$('#det').classList.remove('on','fs');document.body.style.overflow='';if(S.detW){S.detW=false;renderWset();$('#wset').classList.add('on');const y=S.wScr||0;requestAnimationFrame(()=>{$('#wset .pane').scrollTop=y})}}
 /* cenové alarmy */
 const WL={h:'hodinu',d:'den',w:'týden',m:'měsíc',y:'rok'};let nK='p',nItem=null;
 const hTxt=h=>{if(h>=24&&h%24===0){const d=h/24;return d+' '+(d===1?'den':d>=2&&d<=4?'dny':'dní')}const n=nf({maximumFractionDigits:1}).format(h);return n+' '+(h===1?'hodinu':h>=2&&h<=4&&h%1===0?'hodiny':'hodin')};
@@ -580,11 +590,12 @@ function checkAlarms(){let ch=false;S.alarms.forEach(a=>{if(a.done)return;const 
   if(a.kind==='c'){const wk=a.hrs?{1:'h',24:'d',168:'w'}[a.hrs]:(a.win||'d');if(!wk)return;const v=q&&{h:q.h1,d:q.c,w:q.d7}[wk];if(v==null||isNaN(v))return;if(a.dir==='a'?v>=a.pct:v<=-a.pct){a.done=Date.now();ch=true;const t=a.s+(a.dir==='a'?' stoupl':' klesl')+' o '+nf({maximumFractionDigits:1,minimumFractionDigits:1}).format(Math.abs(v))+' % za '+(a.hrs?hTxt(a.hrs):WL[a.win||'d']),tx='Hranice byla '+(a.dir==='a'?'+':'−')+a.pct+' %';L('alarm: '+t);try{if(APP&&APP.alarmFire)APP.alarmFire(a.id,t,tx)}catch(e){}}return}
   if(!q||q.p==null||!k)return;const pr=q.p*k;if(a.dir==='a'?pr>=a.p:pr<=a.p){a.done=Date.now();ch=true;const t=a.s+' je '+aTxt(a),tx='Aktuální cena '+fmt(pr,a.cur);L('alarm: '+t);
     try{if(APP&&APP.alarmFire)APP.alarmFire(a.id,t,tx)}catch(e){}}});if(ch)saveAlarms()}
-function closeSheet(sh){if(sh.id==='wset')wCommit();sh.classList.remove('on');if(sh.id==='pfS'&&S.pfFromW){S.pfFromW=false;grafarOpen('widget');return}if(sh.id==='cl'){$('#menuB').click();return}if(sh.id==='add'&&S.addW){S.addW=false;grafarOpen('widget')}}
+function closeSheet(sh){if(sh.id==='wset')wCommit();sh.classList.remove('on');if(sh.id==='pfS'&&S.pfFromW){S.pfFromW=false;grafarOpen('widget');const y=S.wScr||0;requestAnimationFrame(()=>{$('#wset .pane').scrollTop=y});return}if(sh.id==='cl'){$('#menuB').click();return}if(sh.id==='add'&&S.addW){S.addW=false;grafarOpen('widget')}}
 window.grafarBack=()=>{const d=$('#det');
   if(d.classList.contains('fs')){d.classList.remove('fs');setTimeout(()=>draw(),50);return true}
   if(d.classList.contains('on')){closeDet();return true}
   const sh=document.querySelector('.sheet.on');if(sh){if(S.fromW&&sh.id==='wset'){wCommit();sh.classList.remove('on');S.fromW=false;L('zpět: odchod k widgetu');return false}closeSheet(sh);return true}
+  if(S.bulk){S.bulk=false;S.bSel=null;render();return true}
   if(S.favOnly){S.favOnly=false;render();return true}
   return false};
 function renderDet(){const q=qOf(cur)||{};
@@ -738,6 +749,15 @@ async function search(){const q=$('#aQ').value.trim(),R=$('#aR');if(q.length<2){
 S.pfs=load('pfs',null);
 if(!S.pfs){S.pfs=[];const h=S.items.filter(i=>i.qty>0).map(i=>({iid:i.id,q:i.qty}));if(h.length)S.pfs.push({id:'pf:'+Date.now().toString(36),n:'Moje portfolio',cur:S.cur,h});save('pfs',S.pfs)}
 const savePfs=()=>{save('pfs',S.pfs);syncApp()};
+/* jednorázová oprava uložených dat (v74): zdvojené položky a posunuté kusy ze starého importu XTB */
+if(!load('fix74',0)){try{const key=i=>i.cg?'cg:'+i.cg:i.t==='pf'?null:'y:'+String(i.yf||i.td||'').toUpperCase(),seen=new Map(),re=new Map();
+  S.items=S.items.filter(i=>{const k=key(i);if(!k||k==='y:')return true;if(seen.has(k)){re.set(i.id,seen.get(k).id);return false}seen.set(k,i);return true});
+  if(re.size){S.pfs.forEach(p=>{const m=new Map();p.h.forEach(h=>{h.iid=re.get(h.iid)||h.iid;const k=h.iid+'|'+(h.src||'')+'|'+(h.plan||''),o=m.get(k);if(o)o.q+=h.q;else m.set(k,h)});p.h=[...m.values()]});
+    S.alarms.forEach(a=>{if(re.has(a.iid))a.iid=re.get(a.iid)});const wl=load('wl',null);if(wl){const ids=new Set(),o=[];wl.forEach(x=>{x.id=re.get(x.id)||x.id;if(!ids.has(x.id)){ids.add(x.id);o.push(x)}});save('wl',o)}save('alarms',S.alarms);L('oprava: sloučeny zdvojené položky '+re.size)}
+  const XQ={'TSLA':[0.1024,400.62,'USD'],'NOV.DE':[2],'MPY.WA':[150],'MPAY.TO':[150],'BBAI':[5],'UBI.PA':[5],'LMIA.DE':[33],'CATX':[3],'RPI.L':[8],'NNND.F':[2],'XRX':[15]},sym=id=>{const i=S.items.find(x=>x.id===id);return i?String(i.yf||i.td||'').toUpperCase():''};let nfx=0;
+  S.pfs.forEach(p=>{let tsla10=false;p.h.forEach(h=>{if(h.src!=='xtb')return;const f=XQ[sym(h.iid)];if(!f||Math.abs(h.q-f[0])<1e-9)return;if(sym(h.iid)==='TSLA'&&h.q===10)tsla10=true;h.q=f[0];if(f[1]){h.bp=f[1];h.bc=f[2]}nfx++});
+    if(tsla10&&!p.h.some(h=>sym(h.iid)==='GNS.WA')){if(!S.items.some(i=>i.id==='stock:GNS.WA'))S.items.push({t:'stock',s:'GNS.WA',n:'Niewiadów PGM',td:'GNS.WA',yf:'GNS.WA',id:'stock:GNS.WA'});p.h.push({iid:'stock:GNS.WA',q:10,bp:16.5,bc:'PLN',src:'xtb'});nfx++}});
+  if(nfx)L('oprava: XTB kusy podle přehledu ('+nfx+')');save('items',S.items);save('pfs',S.pfs)}catch(e){L('oprava v74 selhala: '+e.message)}save('fix74',1)}
 const pfById=id=>S.pfs.find(p=>p.id===id);
 const itemOf=iid=>S.items.find(i=>i.id===iid);
 function pfVal(p){const r=S.rates[p.cur]||NaN;let v=0,v0=0,cost=0,vc=0,nc=0,miss=0;
@@ -1068,13 +1088,24 @@ document.addEventListener('click',e=>{const a=e.target.closest('.nw');if(!a)retu
 /* podržení karty v seznamu: menu Alarm / Smazat, držením dál přesun prstem (jako v Receptáři) */
 function toastU(t,fn){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.innerHTML=esc(t)+' <button class="tu">Zpět</button>';e.querySelector('.tu').onclick=ev=>{ev.stopPropagation();fn();e.classList.remove('on')};
   e.classList.add('on');clearTimeout(S.toT);S.toT=setTimeout(()=>e.classList.remove('on'),5000)}
+function bulkBar(){let b=$('#bulkB');if(!b){b=document.createElement('div');b.id='bulkB';document.body.appendChild(b);
+    b.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const sel=[...(S.bSel||[])];
+      if(t.classList.contains('bOk')){S.bulk=false;S.bSel=null;render();return}
+      if(t.classList.contains('bA')){const vis=[...document.querySelectorAll('#list .cd')].map(x=>x.dataset.id);const all=vis.every(id=>S.bSel.has(id));vis.forEach(id=>all?S.bSel.delete(id):S.bSel.add(id));render();return}
+      if(t.classList.contains('bD')){if(!sel.length){toast('Nejdřív označ položky');return}const old=[...S.items];S.items=S.items.filter(i=>!S.bSel.has(i.id));save('items',S.items);S.bSel=new Set();render();L('hromadně smazáno '+sel.length);
+        toastU(sel.length+' smazáno',()=>{S.items=old;save('items',S.items);render();L('hromadné smazání vráceno')})}});
+    b.addEventListener('change',e=>{if(!e.target.matches('select'))return;const c=e.target.value,sel=S.items.filter(i=>S.bSel&&S.bSel.has(i.id));if(!sel.length){toast('Nejdřív označ položky');render();return}
+      sel.forEach(i=>{if(c==='*')delete i.cur;else i.cur=c});save('items',S.items);L('hromadně měna '+c+' u '+sel.length);toast(c==='*'?'Měna podle hlavní volby':'Měna '+c+' u '+sel.length+' položek');render()})}
+  if(!S.bulk){b.hidden=true;return}b.hidden=false;const n=S.bSel?S.bSel.size:0;
+  b.innerHTML=`<b>Vybráno ${n}</b><button class="bA">Vše</button><select aria-label="Měna označených"><option value="">Měna…</option><option value="*">podle hlavní</option>${['CZK','EUR','USD','GBP','PLN','CHF'].map(c=>`<option>${c}</option>`).join('')}</select><button class="bD" aria-label="Smazat označené">🗑</button><button class="bOk">Hotovo</button>`}
 function lpClose(){document.querySelectorAll('#list .lpm').forEach(x=>x.remove());document.querySelectorAll('#list .cd.lpon').forEach(x=>x.classList.remove('lpon','lpdrag'));if(S.lpWait){S.lpWait=0;render()}}
 (function(){let st=null,t1=0,t2=0,drag=null,sup=0;const box=$('#list');
   const pt=e=>e.touches?e.touches[0]:e;
   const menu=c=>{lpClose();c.classList.add('lpon');const m=document.createElement('div');m.className='lpm';m.innerHTML='<button data-lpa="al"><i>🔔</i>Alarm</button><button data-lpa="del" class="lpd"><i>🗑</i>Smazat</button>';c.appendChild(m);try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}};
-  const startDrag=c=>{const m=c.querySelector('.lpm');if(m)m.innerHTML='<div class="lpmv">✋ Přesuň prstem</div>';c.classList.add('lpdrag');drag={c};try{navigator.vibrate&&navigator.vibrate(35)}catch(e){}};
-  const down=e=>{if(W)return;const c=e.target.closest&&e.target.closest('#list .cd');if(!c||e.target.closest('.lpm')||e.target.closest('.fs'))return;if(e.button>0)return;const p=pt(e);st={c,x:p.clientX,y:p.clientY};clearTimeout(t1);clearTimeout(t2);
-    t1=setTimeout(()=>{if(!st)return;sup=1;menu(c);S.lpWait=1;t2=setTimeout(()=>{if(st&&st.c===c)startDrag(c)},700)},480)};
+  const startDrag=c=>{c.classList.add('lpdrag');drag={c};try{navigator.vibrate&&navigator.vibrate(35)}catch(e){}};
+  const down=e=>{if(W||S.bulk)return;const c=e.target.closest&&e.target.closest('#list .cd');if(!c||e.target.closest('.lpm')||e.target.closest('.fs'))return;if(e.button>0)return;const p=pt(e);st={c,x:p.clientX,y:p.clientY};clearTimeout(t1);clearTimeout(t2);
+    if(e.target.closest('.cgr')){lpClose();S.lpWait=1;startDrag(c);if(e.cancelable)e.preventDefault();return}
+    t1=setTimeout(()=>{if(!st)return;sup=1;menu(c);S.lpWait=1},480)};
   const move=e=>{if(!st)return;const p=pt(e);
     if(drag){e.preventDefault();const c=drag.c;c.style.transform=`translateY(${p.clientY-st.y}px) scale(1.03)`;c.style.pointerEvents='none';const u=document.elementFromPoint(p.clientX,p.clientY);c.style.pointerEvents='';const o=u&&u.closest&&u.closest('#list .cd');
       if(o&&o!==c){const r=o.getBoundingClientRect(),after=p.clientY>r.top+r.height/2,b=c.getBoundingClientRect();box.insertBefore(c,after?o.nextSibling:o);const b2=c.getBoundingClientRect();st.y+=b2.top-b.top;c.style.transform=`translateY(${p.clientY-st.y}px) scale(1.03)`}return}
@@ -1082,10 +1113,11 @@ function lpClose(){document.querySelectorAll('#list .lpm').forEach(x=>x.remove()
   const up=()=>{clearTimeout(t1);clearTimeout(t2);if(drag){const ids=[...box.querySelectorAll('.cd')].map(x=>x.dataset.id),set=new Set(ids),pos=[];S.items.forEach((it,k)=>{if(set.has(it.id))pos.push(k)});
       const by=new Map(S.items.map(i=>[i.id,i])),old=[...S.items];pos.forEach((k,n)=>S.items[k]=by.get(ids[n]));save('items',S.items);L('seznam: přesunuto '+(drag.c.dataset.id||''));drag.c.style.transform='';drag=null;S.lpWait=0;lpClose();render();
       if(old.some((x,k)=>x!==S.items[k]))toast('Pořadí uloženo');sup=1;setTimeout(()=>sup=0,400)}else if(sup)setTimeout(()=>sup=0,400);st=null};
-  box.addEventListener('touchstart',down,{passive:true});document.addEventListener('touchmove',move,{passive:false});document.addEventListener('touchend',up);document.addEventListener('touchcancel',up);
+  box.addEventListener('touchstart',down,{passive:false});document.addEventListener('touchmove',move,{passive:false});document.addEventListener('touchend',up);document.addEventListener('touchcancel',up);
   box.addEventListener('mousedown',down);document.addEventListener('mousemove',move);document.addEventListener('mouseup',up);
   box.addEventListener('contextmenu',e=>{if(e.target.closest('.cd'))e.preventDefault()});
   document.addEventListener('click',e=>{if(sup){sup=0;e.stopPropagation();e.preventDefault();return}
+    if(S.bulk){const c=e.target.closest&&e.target.closest('#list .cd');if(c){e.stopPropagation();e.preventDefault();const id=c.dataset.id;S.bSel.has(id)?S.bSel.delete(id):S.bSel.add(id);render();return}}
     const a=e.target.closest&&e.target.closest('#list [data-lpa]');if(a){e.stopPropagation();const id=a.closest('.cd').dataset.id,it=itemOf(id);lpClose();if(!it)return;
       if(a.dataset.lpa==='al')openAlarms(id);
       else{const k=S.items.indexOf(it);S.items.splice(k,1);save('items',S.items);render();L('seznam: smazáno '+it.s);toastU(it.s+' smazáno',()=>{if(!itemOf(id)){S.items.splice(Math.min(k,S.items.length),0,it);save('items',S.items);render();L('seznam: vráceno '+it.s)}})}
@@ -1094,7 +1126,8 @@ function lpClose(){document.querySelectorAll('#list .lpm').forEach(x=>x.remove()
 })();
 /* events */
 document.addEventListener('click',e=>{const t=e.target;
-  if(t.dataset.tab){S.tab=t.dataset.tab;render()}
+  if(t.closest&&t.closest('[data-bulk]')){S.bulk=!S.bulk;S.bSel=new Set();lpClose();L('hromadné úpravy '+(S.bulk?'zapnuty':'vypnuty'));render()}
+  else if(t.dataset.tab){S.tab=t.dataset.tab;render()}
   else if(t.dataset.fav){const i=S.items.find(x=>x.id===t.dataset.fav);if(i){i.fav=i.fav?0:1;save('items',S.items);t.classList.remove('on','glow','fade');void t.offsetWidth;t.classList.add(i.fav?'glow':'fade');if(i.fav)t.classList.add('on');clearTimeout(S.favT);S.favT=setTimeout(render,650)}}
   else if(t.closest('[data-tr]')){const x=S.trend[+t.closest('[data-tr]').dataset.tr];const id='crypto:'+x.id;
     if(S.items.some(i=>i.id===id))openDet(id);else{addItem({t:'crypto',s:String(x.s).toUpperCase(),n:x.n,cg:x.id})}}
@@ -1115,6 +1148,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['74','14. 12. 2026',['Widget: ⟳ odpočet bez dlouhého čekání na pozadí (možná příčina „Aplikace nereaguje“)','Nastavení widgetu: klepnutí na položku otevře detail, Zpět vrátí na stejné místo','Seznam: přesun za úchytku ≡ vlevo, podržení jen menu, bez označování textu','✏️ u filtrů: hromadně označit, změnit měnu, smazat','Oprava zdvojených položek a kusů ze starého importu XTB (Tesla 0,1024 ks)']],
  ['73','14. 12. 2026',['Alarm: posuvník u částky opraven, pole a posuvník se teď hýbou spolu']],
  ['72','14. 12. 2026',['ETF z XTB: FTSE All-World, Core S&P 500, NASDAQ 100 se najdou vždy (pevná tabulka, odolné vůči chybám čtení)','ETF ukazují název místo zkratky','Nová loga Vanguard a iShares']],
  ['71','14. 12. 2026',['Import XTB: FTSE All-World se přečte i se závorkou (VWCE.DE)','Je vidět, že se hledá zkratka, a když se nenajde, napíše to','Ručně zadaná zkratka u plánu dopočítá kusy']],
@@ -1222,7 +1256,7 @@ $('#wAdd').onclick=()=>grafarOpen('add');
 $('#wEd').onclick=()=>{S.wEd=!S.wEd;if(S.wEd)wDirty();else if(!S.wDraft&&!S.wcDraft)$('#wSave').hidden=true;L('widget úpravy '+(S.wEd?'zapnuty':'vypnuty'));renderWset()};
 $('#wPer').onclick=e=>{const b=e.target.closest('button');if(!b)return;save('wPer',b.dataset.per);if(APP&&APP.setWidgetPeriod)APP.setWidgetPeriod(b.dataset.per);L('widget období '+b.dataset.per);renderWset()};
 $('#wList').onchange=e=>{if(e.target.matches('input'))saveWl()};
-$('#wList').addEventListener('click',e=>{const t=e.target.closest('.lg,.wn');if(!t||S.wEd)return;const id=t.closest('.wr').dataset.id;if(String(id).startsWith('pf:')){S.pfFromW=true;openPf(id);return}if(!S.items.some(i=>i.id===id))return;$('#wset').classList.remove('on');S.detW=true;openDet(id)});
+$('#wList').addEventListener('click',e=>{const t=e.target.closest('.lg,.wn');if(!t)return;const id=t.closest('.wr').dataset.id;S.wScr=$('#wset .pane').scrollTop;if(String(id).startsWith('pf:')){S.pfFromW=true;openPf(id);return}if(!S.items.some(i=>i.id===id))return;$('#wset').classList.remove('on');S.detW=true;openDet(id)});
 $('#wList').addEventListener('click',e=>{const x=e.target.closest('.wx');if(!x)return;e.stopPropagation();const r=x.closest('.wr');if(!r||r.classList.contains('gone'))return;r.classList.add('gone');(S.wRm=S.wRm||[]).push(r.dataset.id);L('widget odebráno '+r.dataset.id);setTimeout(()=>{r.remove();saveWl()},260)},true);
 $('#wList').addEventListener('click',e=>{const b=e.target.closest('.wc');if(!b)return;const l=wCurs();const n=l[(l.indexOf(b.dataset.wc)+1)%l.length]||'USD';b.dataset.wc=n;b.textContent=n;b.classList.remove('flip');void b.offsetWidth;b.classList.add('flip');L('widget měna '+b.closest('.wr').dataset.id+' '+n);saveWl()});
 $('#wCur').onchange=()=>{const l=[...document.querySelectorAll('#wCur input:checked')].map(x=>x.value);if(!l.length){renderWset();return}S.wcDraft=l;

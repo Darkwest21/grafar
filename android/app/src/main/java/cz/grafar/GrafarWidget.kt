@@ -42,6 +42,10 @@ class GrafarWidget : AppWidgetProvider() {
             val pending = goAsync()
             val manual = a == ACTION_REFRESH || a == ACTION_PERIOD
             if (manual) busy(context.applicationContext)
+            // příjem držíme otevřený nejvýš 8 s; dlouhé držení vysílání může skončit hláškou „Aplikace nereaguje“
+            val done = java.util.concurrent.atomic.AtomicBoolean(false)
+            val fin = { if (done.compareAndSet(false, true)) try { pending.finish() } catch (e: Exception) { } }
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ fin() }, 8000)
             Thread {
                 try {
                     val t0 = System.currentTimeMillis()
@@ -49,16 +53,10 @@ class GrafarWidget : AppWidgetProvider() {
                     update(context.applicationContext, if (manual) (if (a == ACTION_PERIOD) t0 + 600 else t0) else 0L)
                     // po zobrazení nového písmena ještě 0,2 s klepnutí nebrat
                     if (manual) Data.prefs(context).edit().putLong("perLock", System.currentTimeMillis() - 8000 + 200).commit()
-                    if (a == ACTION_REFRESH) {
-                        startCool(context.applicationContext)
-                        // konec odpočtu přesně po 30 s: příjem (goAsync) držíme otevřený, aby Android
-                        // proces mezitím nezmrazil (limit je 60 s); budík je jen záloha
-                        val left = Data.prefs(context).getLong("rfCool", 0L) - System.currentTimeMillis()
-                        if (left > 0) try { Thread.sleep(left + 150) } catch (e: Exception) { }
-                        coolState(context.applicationContext)
-                    }
+                    if (a == ACTION_REFRESH) startCool(context.applicationContext)
+                } catch (e: Exception) {
                 } finally {
-                    pending.finish()
+                    fin()
                 }
             }.start()
         } else {
@@ -79,6 +77,12 @@ class GrafarWidget : AppWidgetProvider() {
                 val am = c.getSystemService(android.app.AlarmManager::class.java)
                 am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + COOL_MS + 300,
                     PendingIntent.getBroadcast(c, 9, Intent(c, GrafarWidget::class.java).setAction(ACTION_COOL_END), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            } catch (e: Exception) { }
+            // přesný konec odpočtu přes plánovač úloh (bez zvláštního oprávnění)
+            try {
+                val js = c.getSystemService(android.app.job.JobScheduler::class.java)
+                js.schedule(android.app.job.JobInfo.Builder(4711, ComponentName(c, CoolJob::class.java))
+                    .setMinimumLatency(COOL_MS + 150).setOverrideDeadline(COOL_MS + 1500).build())
             } catch (e: Exception) { }
             coolState(c)
         }
