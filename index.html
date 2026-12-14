@@ -484,8 +484,15 @@ function render(){if(S.lpWait&&document.querySelector('#list .lpm')){S.rq=1;retu
   renderUpd();syncApp();
 }
 let busy=false;
+/* apka a widget si předávají poslední cenu: kdo má novější, ten platí (ceny v USD, čas v ms) */
+S.qT=load('qT',{});
+function pxShare(q0){if(!APP)return;const now=Date.now(),fresh={};Object.keys(S.q).forEach(k=>{const q=S.q[k];if(q&&q!==q0[k]&&q.p>0){S.qT[k]=now;fresh[k]=[q.p,now]}});
+  try{if(APP.pushPx&&Object.keys(fresh).length)APP.pushPx(JSON.stringify(fresh))}catch(e){}
+  let w={};try{w=APP.widgetPx?JSON.parse(APP.widgetPx()||'{}'):{}}catch(e){}let n=0;
+  Object.keys(w).forEach(k=>{const x=w[k],q=S.q[k];if(!q||fresh[k]||!(x[0]>0))return;if(x[1]>(S.qT[k]||0)+5000){S.q[k]={...q,p:x[0]};S.qT[k]=x[1];n++}});
+  if(n)L('ceny z widgetu (novější): '+n);save('qT',S.qT)}
 async function refresh(force){if(busy){if(force)S.rfAgain=true;return}if(!force&&Date.now()-(S.lastRf||0)<2000)return;busy=true;$('#rfB')?.classList.add('spin');S.err=[];L('obnova cen');
-  try{await rates();await Promise.all([crypto(),stocks(),W?null:market()]);S.last=Date.now();save('quotes',S.q);checkAlarms();try{if(APP&&APP.checkAlarmsNow&&S.alarms.some(a=>!a.done&&a.kind==='c')&&Date.now()-(S.nChk||0)>300000){S.nChk=Date.now();APP.checkAlarmsNow()}}catch(e){}if(S.err.length)L('nenačteno: '+S.err.join(', '))}finally{busy=false;S.lastRf=Date.now();$('#rfB')?.classList.remove('spin');if(S.rfAgain){S.rfAgain=false;setTimeout(()=>refresh(true),50)}}
+  const q0={...S.q};try{await rates();await Promise.all([crypto(),stocks(),W?null:market()]);pxShare(q0);S.last=Date.now();save('quotes',S.q);checkAlarms();try{if(APP&&APP.checkAlarmsNow&&S.alarms.some(a=>!a.done&&a.kind==='c')&&Date.now()-(S.nChk||0)>300000){S.nChk=Date.now();APP.checkAlarmsNow()}}catch(e){}if(S.err.length)L('nenačteno: '+S.err.join(', '))}finally{busy=false;S.lastRf=Date.now();$('#rfB')?.classList.remove('spin');if(S.rfAgain){S.rfAgain=false;setTimeout(()=>refresh(true),50)}}
   render();$('#lastU').textContent='Aktualizováno '+new Date(S.last).toLocaleTimeString('cs-CZ',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
 
 /* native app bridge + updates (stejně jako v Receptáři: GitHub Releases) */
@@ -1186,6 +1193,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['77','14. 12. 2026',['Apka a widget si předávají poslední cenu, platí ta novější','Widget: u změny je vidět období (1H, 1D, 7D…), ceny zaokrouhlené stejně jako v apce','Hlášení problému je kratší, stejné řádky po sobě se sloučí (×N)']],
  ['76','14. 12. 2026',['Menu: Záloha – uložit do Stažených a obnovit ze souboru','Aktualizace jedním tlačítkem: zkontrolovat, stáhnout, nainstalovat']],
  ['75','14. 12. 2026',['Moje portfolia: pořadí přetažením za ≡','Řádek s nákupy z Fio pod položkou opraven, data první a poslední ve správném pořadí','Widget: nová položka „Moje portfolia“ = součet všech portfolií (zapneš v Nastavení widgetu)']],
  ['74','14. 12. 2026',['Widget: ⟳ odpočet bez dlouhého čekání na pozadí (možná příčina „Aplikace nereaguje“)','Nastavení widgetu: klepnutí na položku otevře detail, Zpět vrátí na stejné místo','Seznam: přesun za úchytku ≡ vlevo, podržení jen menu, bez označování textu','✏️ u filtrů: hromadně označit, změnit měnu, smazat','Oprava zdvojených položek a kusů ze starého importu XTB (Tesla 0,1024 ks)']],
@@ -1270,10 +1278,13 @@ $('#aAll').addEventListener('click',e=>{const b=e.target.closest('[data-adel]');
 const chk=async()=>{if(S.chkBusy){toast('Kontrola aktualizace už běží…');return}S.chkBusy=true;setTimeout(()=>{S.chkBusy=false;updOne()},5000);updOne();updMsg('Kontroluji…');try{await checkUpdate();render();
   updMsg(!APP?'Poslední verze aplikace: '+S.upd.n+'. Web máš vždy nejnovější.':updNew()?'Je k dispozici nová verze '+S.upd.n+'.':'Máš nejnovější verzi.');
   if(updNew()){save('updSkip',0);render()}}catch(e){updMsg('Nepodařilo se spojit s GitHubem. Zkus to později.')}};
+/* hlášení: stejné řádky po sobě sloučit („×3“) a vzít jen posledních pár kroků */
+function logSq(lines,max){const out=[];lines.forEach(l=>{const m=String(l).match(/^(\d+\.\s?\d+\.\s+[\d:]+)\s+(.*)$/),t=m?m[2]:String(l),last=out[out.length-1];
+    if(last&&last.t===t){last.n++;last.l=l}else out.push({t,l,n:1})});return out.slice(-max).map(x=>x.l+(x.n>1?' (×'+x.n+')':''))}
 function repText(){let nat='';try{nat=APP&&APP.nativeLog?APP.nativeLog():''}catch(e){}
   return ['Grafář – hlášení problému','Verze: '+(APP?curBuild():'web')+(window.GRAFAR_CH==='test'?' (test)':''),'Čas: '+new Date().toLocaleString('cs-CZ'),'Zařízení: '+navigator.userAgent,
     'Měna: '+S.cur+' · položek: '+S.items.length+' · obnova: '+S.rf+' s','Položky: '+S.items.map(i=>i.s+(i.cg?'(cg:'+i.cg+')':i.yf?'(yf:'+i.yf+')':i.td?'(td:'+i.td+')':'')).join(', '),
-    'Poslední chyby: '+(S.err.join(', ')||'žádné'),'','— Aplikace —',...LOG.slice(-80),'',APP?'— Widget a nativní část —':'',nat].join('\n')}
+    'Poslední chyby: '+(S.err.join(', ')||'žádné'),'','— Aplikace —',...logSq(LOG.slice(-120),55),'',APP?'— Widget a nativní část —':'',...logSq(String(nat||'').split('\n').filter(Boolean),45)].join('\n')}
 $('#repB').onclick=()=>{$('#set').classList.remove('on');$('#repT').value=repText();$('#repM').textContent='';$('#rep').classList.add('on')};
 $('#repC').onclick=async()=>{const t=$('#repT').value;let ok=false;try{if(APP&&APP.copy)ok=APP.copy(t)}catch(e){}
   if(!ok)try{await navigator.clipboard.writeText(t);ok=true}catch(e){}

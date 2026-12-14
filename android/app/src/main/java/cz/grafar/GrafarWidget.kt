@@ -141,7 +141,8 @@ class GrafarWidget : AppWidgetProvider() {
             val f = NumberFormat.getCurrencyInstance(Locale("cs", "CZ"))
             try { f.currency = Currency.getInstance(cur) } catch (e: Exception) { }
             val a = Math.abs(v)
-            f.maximumFractionDigits = if (a >= 1000) 0 else if (a >= 1) 2 else 6
+            // stejné zaokrouhlení jako v apce
+            f.maximumFractionDigits = if (a >= 1000) 0 else if (a >= 1) 2 else if (a >= 0.01) 4 else 8
             f.minimumFractionDigits = if (a >= 1000) 0 else 2
             return f.format(v)
         }
@@ -210,7 +211,7 @@ class GrafarWidget : AppWidgetProvider() {
                     if (r.badge == "💼") row.setTextViewTextSize(R.id.badge, android.util.TypedValue.COMPLEX_UNIT_SP, 16f)
                 }
                 row.setTextViewText(R.id.price, if (r.hid) "•••• " + r.cur else fmt(r.price, r.cur))
-                row.setTextViewText(R.id.chg, pct(r.change))
+                row.setTextViewText(R.id.chg, if (r.change == null || r.change.isNaN()) "" else pct(r.change) + " " + Data.period(c).uppercase().let { if (it == "H") "1H" else if (it == "D") "1D" else if (it == "W") "7D" else if (it == "M") "1M" else "1Y" })
                 row.setTextColor(R.id.chg, if ((r.change ?: 0.0) >= 0) Color.parseColor("#2FBF71") else Color.parseColor("#F0504A"))
                 row.setViewVisibility(R.id.div, if (ri == res.rows.size - 1) android.view.View.INVISIBLE else android.view.View.VISIBLE)
                 v.addView(R.id.rows, row)

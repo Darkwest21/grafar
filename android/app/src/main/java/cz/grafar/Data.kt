@@ -18,6 +18,23 @@ object Data {
 
     fun prefs(c: Context) = c.getSharedPreferences("grafar", Context.MODE_PRIVATE)
 
+    /* poslední ceny sdílené mezi apkou a widgetem: klíč → [cena v USD, čas v ms] */
+    @Synchronized
+    fun pxPut(c: Context, json: String) {
+        try {
+            val sp = c.getSharedPreferences("grafar_px", Context.MODE_PRIVATE)
+            val cur = try { JSONObject(sp.getString("px", "{}")!!) } catch (e: Exception) { JSONObject() }
+            val n = JSONObject(json)
+            for (k in n.keys()) {
+                val a = n.getJSONArray(k)
+                val old = cur.optJSONArray(k)
+                if (old == null || old.optLong(1) <= a.optLong(1)) cur.put(k, a)
+            }
+            sp.edit().putString("px", cur.toString()).apply()
+        } catch (e: Exception) { }
+    }
+    fun pxAll(c: Context): String = c.getSharedPreferences("grafar_px", Context.MODE_PRIVATE).getString("px", "{}") ?: "{}"
+
     fun saveConfig(c: Context, json: String): Boolean {
         val old = prefs(c).getString("config", null)
         if (old == json) return false
@@ -173,10 +190,21 @@ object Data {
 
         val cacheP = c.getSharedPreferences("grafar_cache", Context.MODE_PRIVATE)
         for ((k, q) in quotes) cacheP.edit().putString(k + "|" + per, q.first.toString() + ";" + (q.second?.toString() ?: "")).apply()
+        // čerstvé ceny předat apce
+        try {
+            val now = System.currentTimeMillis(); val o = JSONObject()
+            for ((k, q) in quotes) if (q.first > 0) o.put(k, JSONArray().put(q.first).put(now))
+            pxPut(c, o.toString())
+        } catch (e: Exception) { }
+        val px = try { JSONObject(pxAll(c)) } catch (e: Exception) { JSONObject() }
         for (i in all) {
             val k = if (i.cg != null) "cg:" + i.cg else "td:" + (i.td ?: i.yf)
             if (!quotes.containsKey(k)) cacheP.getString(k + "|" + per, null)?.split(";")?.let { x ->
                 x[0].toDoubleOrNull()?.let { quotes[k] = Pair(it, x.getOrNull(1)?.toDoubleOrNull()) }
+            }
+            // když widget cenu nestáhl, vezme poslední cenu z apky (pokud je)
+            if (!quotes.containsKey(k) || errors.contains(i.s)) px.optJSONArray(k)?.let { a ->
+                val pz = a.optDouble(0); if (pz > 0) quotes[k] = Pair(pz, quotes[k]?.second)
             }
         }
         if (errors.isNotEmpty()) Log.add(c, "widget: nenačteno: " + errors.joinToString(", "))

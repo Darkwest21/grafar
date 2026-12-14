@@ -97,6 +97,12 @@ class MainActivity : Activity() {
         } catch (e: Exception) { Log.add(this@MainActivity, "záloha: chyba " + e.message); "err:" + (e.message ?: "") }
 
         @JavascriptInterface
+        fun pushPx(json: String) { Data.pxPut(this@MainActivity, json) }
+
+        @JavascriptInterface
+        fun widgetPx(): String = Data.pxAll(this@MainActivity)
+
+        @JavascriptInterface
         fun pickBackup() {
             runOnUiThread {
                 try {
