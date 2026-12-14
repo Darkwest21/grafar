@@ -140,7 +140,7 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .chk input{width:22px;height:22px}
 .btn{background:var(--acc);color:#111;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
 .btn.gh{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.btn:disabled{opacity:.5}.zh{position:absolute;left:8px;top:4px;font-size:12px;color:var(--acc);background:rgba(0,0,0,.6);padding:2px 8px;border-radius:8px;pointer-events:none}#uGo:disabled{opacity:1;background:var(--card2);color:var(--acc);border:1px dashed var(--acc)}
+.btn:disabled{opacity:.5}.imNo{color:var(--down)}.imBz{color:var(--acc)}.zh{position:absolute;left:8px;top:4px;font-size:12px;color:var(--acc);background:rgba(0,0,0,.6);padding:2px 8px;border-radius:8px;pointer-events:none}#uGo:disabled{opacity:1;background:var(--card2);color:var(--acc);border:1px dashed var(--acc)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .res{padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:center}
 .res img{width:24px;height:24px;border-radius:50%}
@@ -941,7 +941,7 @@ function xtbNames(pages){const M=new Map();
     /* název = nejbližší řádek nad řádkem „2 @ 42.57“ / „Aktuálně…“ se stejným levým okrajem (loga mají jiný okraj) */
     const det=L0.filter(l=>isPlan?AK.test(l.t):AT.test(l.t));
     det.forEach(d=>{const h=Math.max(d.b-d.y,16);const N=L0.filter(l=>l!==d&&l.y<d.y&&d.y-l.y<h*2.6&&Math.abs(l.x-d.x)<Wd*0.06&&!CHW(l.t)&&!AT.test(l.t)&&!AK.test(l.t)).pop();if(!N)return;
-      const nm=N.t.replace(/\s*[\[(]?\b(Akcie|ETF|ETC|ETN)\b[\])]?\s*$/i,'').replace(/\s+/g,' ').trim();if(!nm||/^[\d\s.,+\-()%]+$/.test(nm))return;
+      const nm=N.t.replace(/[\s\[(|{]*\b(Akcie|ETF|ETC|ETN)\b[\])|}]*\s*$/i,'').replace(/[\s\[(|{,:;·-]+$/,'').replace(/\s+/g,' ').trim();if(!nm||/^[\d\s.,+\-()%]+$/.test(nm))return;
       const nc=(N.y+N.b)/2,row=L0.filter(l=>Math.abs((l.y+l.b)/2-nc)<h*0.9),etf=/\bETF\b/i.test(N.t)||row.some(l=>l.x>N.x&&/^\W*ETF\W*$/i.test(l.t));
       const key=(plan||'')+'|'+nm.toLowerCase();if(M.has(key))return;
       if(!isPlan){const m=d.t.match(AT),q=numX(m[1]),bp=numX(m[2]);if(q>0)M.set(key,{nm,sym:'',q,bp:bp>0?bp:undefined,bc:'',src:'xtb',etf})}
@@ -950,12 +950,13 @@ function xtbNames(pages){const M=new Map();
     L('import XTB str. '+(pi+1)+': '+(isPlan?'plán '+plan:'pozice')+', '+det.length+' řádků, názvy: '+[...M.values()].map(r=>r.nm).join(', ').slice(0,300))});
   return [...M.values()]}
 async function xtbResolve(){let ch=false;for(const r of imRows){if(!r.nm||r.res)continue;r.res=1;ch=true;
-    let s=XNAME[r.nm.toLowerCase()];if(!s){try{const sc=x=>{const y=x.yf||x.td||'';return /\.(BO|NS|TO|V|CN|KS|KQ|SA|MX|JK|BK|TW|SS|SZ|NE|IL)$/.test(y)?2:/\./.test(y)&&!/\.(WA|DE|F|L|PA|AS|HE|MI|MC|BR|PR|ST|CO|OL|SW|VI|LS|IR)$/.test(y)?1:0};const R=(await searchAll(r.nm)).filter(x=>(x.t==='stock'||x.t==='etf')&&(x.yf||x.td)).map((x,k)=>({x,k,v:sc(x)})).sort((a,b)=>a.v-b.v||a.k-b.k);if(R[0])s=R[0].x.yf||R[0].x.td}catch(e){}r.guess=1}
+    const nk=x=>String(x).toLowerCase().replace(/[^a-z0-9&]+/g,' ').trim(),nn=nk(r.nm);let s=r.sym||XNAME[r.nm.toLowerCase()];if(!s){const k=Object.keys(XNAME).find(k=>nk(k)===nn)||Object.keys(XNAME).filter(k=>nk(k).length>3&&(nn.startsWith(nk(k))||nk(k).startsWith(nn))).sort((a,b)=>b.length-a.length)[0];if(k)s=XNAME[k]}
+    if(!s){r.busy=1;renderImp();try{const sc=x=>{const y=x.yf||x.td||'';return /\.(BO|NS|TO|V|CN|KS|KQ|SA|MX|JK|BK|TW|SS|SZ|NE|IL)$/.test(y)?2:/\./.test(y)&&!/\.(WA|DE|F|L|PA|AS|HE|MI|MC|BR|PR|ST|CO|OL|SW|VI|LS|IR)$/.test(y)?1:0};const R=(await Promise.race([searchAll(r.nm),new Promise(res=>setTimeout(()=>res([]),9000))])).filter(x=>(x.t==='stock'||x.t==='etf')&&(x.yf||x.td)).map((x,k)=>({x,k,v:sc(x)})).sort((a,b)=>a.v-b.v||a.k-b.k);if(R[0])s=R[0].x.yf||R[0].x.td}catch(e){}r.busy=0;r.guess=1}
     if(!s){r.ok=false;continue}r.sym=s;if(!NAT)continue;
     try{const y=yParse(await nj(yUrl(s,'1d','1d')));r.ok=true;r.n=y.m.longName||y.m.shortName||r.nm;const c=String(y.m.currency||'USD');
       if(r.src==='xtb'){const qc=/^GB[pX]$/.test(c)||c==='GBp'?'GBP':c.toUpperCase(),pU=y.m.regularMarketPrice*y.k;r.bc=qc;
         /* XTB ukazuje nákupní cenu v měně, ve které obchod proběhl (často EUR i u cizích akcií): vyber měnu, ve které cena dává smysl */
-        if(r.bp>0&&pU>0){let best=null;[qc,'EUR','USD','GBP','PLN','CZK','HKD','CHF','SEK','DKK'].forEach(C=>{const rt=S.rates[C];if(!rt)return;const d=Math.abs(Math.log(r.bp/rt/pU));if(!best||d<best.d-0.05)best={C,d}});if(best&&best.d<1.2)r.bc=best.C}}
+        if(r.bp>0&&pU>0){const dv=C=>S.rates[C]?Math.abs(Math.log(r.bp/S.rates[C]/pU)):9;if(dv(qc)>Math.log(3)){let best=null;['EUR','USD','GBP','PLN','CZK','CHF','SEK','DKK'].forEach(C=>{const d=dv(C);if(!best||d<best.d)best={C,d}});if(best&&best.d<Math.log(3))r.bc=best.C}}}
       else{const pU=y.m.regularMarketPrice*y.k,pc=pU*(S.rates[r.pc]||NaN);if(pc>0){r.q=+(r.val/pc).toPrecision(6);r.bp=+((r.val-r.gain)/r.q).toPrecision(6);r.bc=r.pc}}}
     catch(e){r.ok=false}
     renderImp()}
@@ -963,10 +964,10 @@ async function xtbResolve(){let ch=false;for(const r of imRows){if(!r.nm||r.res)
 var imRows=[];
 function openImport(){if(!pfCur)return;exUi();$('#exD').open=/okx|binance/i.test(pfCur.n)||pfCur.h.some(h=>h.src==='okx'||h.src==='binance');$('#imM').textContent='';$('#imT').innerHTML=pfCur.id&&S.pfs.map(p=>`<option value="${esc(p.id)}" ${p.id===pfCur.id?'selected':''}>${esc(p.n)}</option>`).join('');imRows=[];renderImp();
   document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));$('#imS').classList.add('on');L('import otevřen')}
-function renderImp(){$('#imL').innerHTML=imRows.map((r,k)=>`<div class="imr" data-k="${k}"><input class="iS" value="${esc(r.sym)}" aria-label="Zkratka" ${r.cg?'readonly':''}><input class="iQ" value="${esc(r.q)}" inputmode="decimal" aria-label="Množství"><input class="iB" value="${esc(r.bp??'')}" inputmode="decimal" placeholder="cena" aria-label="Nákupní cena"><select class="iC">${[...new Set([...WCUR,r.bc])].map(c=>`<option ${c===r.bc?'selected':''}>${c}</option>`).join('')}</select><button class="iX" aria-label="Smazat">✕</button><span class="iOk">${(r.src==='xtbp'?'XTB plán „'+esc(r.plan)+'“ · '+(r.nm?esc(r.nm)+(r.sym?' → '+esc(r.sym):' → hledám…')+(r.guess?' (odhad, zkontroluj)':'')+' · ':''):r.src==='xtb'&&r.nm?'XTB · '+esc(r.nm)+(r.sym?' → '+esc(r.sym):' → hledám…')+(r.guess?' (odhad, zkontroluj)':'')+' · ':r.src==='fio'?'Fio · '+(r.lots&&r.lots.length?r.lots.length+'× nákup · ':''):r.src&&r.src!=='xtb'?(r.src==='okx'?'OKX':'Binance')+' · ':'XTB · ')+(r.ok===true?'✓':r.ok===false?'⚠ cena nenalezena':'')}</span></div>`).join('');
+function renderImp(){$('#imL').innerHTML=imRows.map((r,k)=>`<div class="imr" data-k="${k}"><input class="iS" value="${esc(r.sym)}" aria-label="Zkratka" ${r.cg?'readonly':''}><input class="iQ" value="${esc(r.q)}" inputmode="decimal" aria-label="Množství"><input class="iB" value="${esc(r.bp??'')}" inputmode="decimal" placeholder="cena" aria-label="Nákupní cena"><select class="iC">${[...new Set([...WCUR,r.bc])].map(c=>`<option ${c===r.bc?'selected':''}>${c}</option>`).join('')}</select><button class="iX" aria-label="Smazat">✕</button><span class="iOk">${(r.src==='xtbp'?'XTB plán „'+esc(r.plan)+'“ · '+(r.nm?esc(r.nm)+(r.sym?' → '+esc(r.sym):r.res&&!r.busy?' → <b class="imNo">zkratku jsem nenašel, napiš ji ručně</b>':' → <b class="imBz">⏳ hledám zkratku…</b>')+(r.guess&&r.sym?' (odhad, zkontroluj)':'')+' · ':''):r.src==='xtb'&&r.nm?'XTB · '+esc(r.nm)+(r.sym?' → '+esc(r.sym):r.res&&!r.busy?' → <b class="imNo">zkratku jsem nenašel, napiš ji ručně</b>':' → <b class="imBz">⏳ hledám zkratku…</b>')+(r.guess&&r.sym?' (odhad, zkontroluj)':'')+' · ':r.src==='fio'?'Fio · '+(r.lots&&r.lots.length?r.lots.length+'× nákup · ':''):r.src&&r.src!=='xtb'?(r.src==='okx'?'OKX':'Binance')+' · ':'XTB · ')+(r.ok===true?'✓':r.ok===false?'⚠ cena nenalezena':'')}</span></div>`).join('');
   $('#imGo').hidden=!imRows.length;$('#imL').hidden=!imRows.length;$('#imH').hidden=!imRows.length}
 function imRead(){document.querySelectorAll('#imL .imr').forEach(e=>{const r=imRows[+e.dataset.k];if(!r)return;const s=e.querySelector('.iS').value.trim().toUpperCase();if(s!==r.sym){r.sym=s;r.ok=undefined}r.q=numX(e.querySelector('.iQ').value);const b=numX(e.querySelector('.iB').value);r.bp=b>0?b:undefined;r.bc=e.querySelector('.iC').value})}
-async function imCheck(){if(!NAT)return;for(const r of imRows){if(r.ok!==undefined||r.cg||(r.nm&&!r.res))continue;try{const y=yParse(await nj(yUrl(r.sym,'1d','1d')));r.ok=true;if(!r.n)r.n=y.m.longName||y.m.shortName||''}catch(e){r.ok=false}}imRead();renderImp()}
+async function imCheck(){if(!NAT)return;for(const r of imRows){if(r.src==='xtbp'&&r.sym&&r.ok===undefined&&r.res){r.res=0;continue}if(r.ok!==undefined||r.cg||(r.nm&&!r.res))continue;try{const y=yParse(await nj(yUrl(r.sym,'1d','1d')));r.ok=true;if(!r.n)r.n=y.m.longName||y.m.shortName||''}catch(e){r.ok=false}}imRead();renderImp()}
 const imK=r=>(r.src||'xtb')+'|'+(r.plan||'')+'|'+(r.nm?r.nm.toLowerCase():r.sym);
 function imGot(rows,src){imRead();const m=new Map(imRows.map(r=>[imK(r),r]));rows.forEach(r=>{const k=imK(r),o=m.get(k);m.set(k,o&&r.src==='fio'?fioMerge(o,r):r)});imRows=[...m.values()];renderImp();
   $('#imM').textContent=rows.length?'Načteno '+rows.length+' pozic ('+src+'). Zkontroluj je, opravit jde klepnutím do políčka.':'Nic se nepodařilo rozpoznat ('+src+').';L('import: '+rows.length+' z '+src);imCheck()}
@@ -979,7 +980,7 @@ window.grafarFile=async(name,b64,err)=>{$('#imFile').disabled=false;if(!b64){$('
 $('#imShot').onclick=()=>{if(!APP||!APP.pickShots){$('#imM').textContent='Funguje jen v aplikaci v telefonu.';return}if(S.imBusy&&Date.now()-S.imBusy<30000)return;S.imBusy=Date.now();$('#imShot').disabled=true;$('#imM').textContent='Vyber screenshoty, pak chvilku čtu text…';APP.pickShots()};
 $('#imFile').onclick=()=>{if(!APP||!APP.pickFile){$('#imM').textContent='Funguje jen v aplikaci v telefonu.';return}$('#imFile').disabled=true;setTimeout(()=>$('#imFile').disabled=false,3000);APP.pickFile()};
 $('#imL').addEventListener('click',e=>{const x=e.target.closest('.iX');if(!x)return;imRead();imRows.splice(+x.closest('.imr').dataset.k,1);renderImp()});
-$('#imL').addEventListener('change',()=>{imRead();renderImp();imCheck()});
+$('#imL').addEventListener('change',()=>{imRead();renderImp();imCheck().then(()=>xtbResolve())});
 $('#imAdd').onclick=()=>{imRead();imRows.push({sym:'',q:0,bc:'USD'});renderImp();const a=document.querySelectorAll('#imL .iS');a[a.length-1]?.focus()};
 $('#imGo').onclick=()=>{imRead();const rows=imRows.filter(r=>r.sym&&r.q>0);if(!rows.length)return;const b=$('#imGo');
   if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Opravdu? Klepni znovu';setTimeout(()=>{delete b.dataset.sure;b.textContent='Uložit do portfolia'},4000);return}delete b.dataset.sure;b.textContent='Uložit do portfolia';
@@ -1106,6 +1107,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['71','14. 12. 2026',['Import XTB: FTSE All-World se přečte i se závorkou (VWCE.DE)','Je vidět, že se hledá zkratka, a když se nenajde, napíše to','Ručně zadaná zkratka u plánu dopočítá kusy']],
  ['70','14. 12. 2026',['Opravené zkratky: Xiaomi 1810.HK, BYD 1211.HK, Eurowag EWG.L (i v uloženém portfoliu)','Import XTB: měna nákupní ceny se odhadne podle ceny, hledání dává přednost evropským a US burzám','Víc log u evropských akcií']],
  ['69','14. 12. 2026',['Import XTB: název se hledá nad řádkem s kusy / Aktuálně, logo už ho nesplete (chyběl FTSE All-World)','Loga ETF podle vydavatele (Vanguard, iShares, Xtrackers, Amundi…)']],
  ['68','14. 12. 2026',['Graf MAX: celá historie (dřív se staré ceny omylem vyřazovaly)','Přibližování grafu dvěma prsty, posun, dvojklepnutím zpět']],
