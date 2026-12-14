@@ -140,7 +140,7 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .chk input{width:22px;height:22px}
 .btn{background:var(--acc);color:#111;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
 .btn.gh{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.btn:disabled{opacity:.5}
+.btn:disabled{opacity:.5}#uGo:disabled{opacity:1;background:var(--card2);color:var(--acc);border:1px dashed var(--acc)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .res{padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:center}
 .res img{width:24px;height:24px;border-radius:50%}
@@ -485,7 +485,9 @@ function renderUpd(){
   $('#verT').textContent=APP?(window.GRAFAR_CH==='test'?'Grafář test, verze ':'Grafář verze ')+curBuild():'Grafář (web)';
   $('#uInfo').textContent=APP?'Máš verzi '+curBuild()+'. Nové verze se stahují z GitHubu, bez účtu a bez serveru. Seznam a nastavení zůstanou.':'Vzhled a funkce webu se aktualizují samy. Aktualizace se týká jen aplikace pro Android.';
   const nw=updNew();$('#menuB').classList.toggle('dot',nw);
-  const g=$('#uGo');if(g){g.hidden=!nw;g.disabled=!!(S.updT&&Date.now()-S.updT<60000);g.textContent='Stáhnout a aktualizovat na verzi '+(S.upd?.n||'')+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'')}
+  const g=$('#uGo');if(g){const left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;g.hidden=!nw;g.disabled=left>0;
+    g.textContent=left>0?'⏳ Staženo, instaluj přes Otevřít stažené · znovu za '+left+' s':'Stáhnout a aktualizovat na verzi '+(S.upd?.n||'')+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'');
+    clearTimeout(S.updTk);if(left>0&&nw)S.updTk=setTimeout(renderUpd,1000)}
 
 }
 function doUpdate(){if(!S.upd)return;if(S.updT&&Date.now()-S.updT<60000){toast('Stahování už běží, otevírám Stažené.');if(APP&&APP.openDownloads)APP.openDownloads();return}S.updT=Date.now();L('aktualizace na '+S.upd.n);
@@ -1088,6 +1090,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['67','14. 12. 2026',['Aktualizace: během čekání je vidět odpočet a co dělat (Otevřít stažené)']],
  ['66','14. 12. 2026',['Portfolia v jedné rozbalovací složce s celkovou cenou','Oko u složky skryje celkovou cenu','Menší karty portfolií']],
  ['65','14. 12. 2026',['Widget: odpočet ⟳ už nepůjde do mínusu ani při spícím telefonu']],
  ['64','14. 12. 2026',['Anthropic (NASDAQ: ANT) v hledání, importu z XTB a s logem']],
