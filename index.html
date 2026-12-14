@@ -1075,14 +1075,16 @@ $('#imGo').onclick=()=>{imRead();const rows=imRows.filter(r=>r.sym&&r.q>0);if(!r
 const isoD=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const FRQ={w:'týdně',w2:'každé 2 týdny',m:'měsíčně'};
 function planNames(p){return [...new Set([...(p.h||[]).filter(h=>h.plan).map(h=>h.plan),...Object.keys(p.plans||{})])]}
+function planFill(p,n){const c=(p.plans||{})[n];if(!c)return;c.alloc=c.alloc||{};const ids=[...new Set(p.h.filter(h=>h.plan===n).map(h=>h.iid))],miss=ids.filter(i=>!(c.alloc[i]>0));
+  if(miss.length===1){const sum=ids.filter(i=>c.alloc[i]>0).reduce((a,i)=>a+c.alloc[i],0);if(sum>0&&sum<100){c.alloc[miss[0]]=+(100-sum).toFixed(2);L('plán '+n+': chybějící podíl doplněn '+c.alloc[miss[0]]+' %')}}}
 function planCalib(p){p.plans=p.plans||{};planNames(p).forEach(n=>{const H=p.h.filter(h=>h.plan===n);if(!H.length)return;const c=p.plans[n]=p.plans[n]||{amt:0,cur:'EUR',freq:'m',start:'',alloc:{}};
   const tg=H.filter(h=>h.tg>0);if(tg.length){c.alloc={};tg.forEach(h=>c.alloc[h.iid]=h.tg)}
-  c.base={d:isoD(Date.now()),q:Object.fromEntries(H.map(h=>[h.iid,h.q])),c:Object.fromEntries(H.map(h=>[h.iid,h.bp>0?h.bp*h.q:0]))};c.simT=0;L('plán '+n+': srovnáno podle screenshotu')})}
+  planFill(p,n);c.base={d:isoD(Date.now()),q:Object.fromEntries(H.map(h=>[h.iid,h.q])),c:Object.fromEntries(H.map(h=>[h.iid,h.bp>0?h.bp*h.q:0]))};c.simT=0;L('plán '+n+': srovnáno podle screenshotu')})}
 function planDates(c,from,to){const out=[];if(!c.start)return out;let d=new Date(c.start+'T12:00:00'),k=0;while(d<=to&&k<2000){if(d>from)out.push(new Date(d));k++;d=new Date(c.start+'T12:00:00');if(c.freq==='m')d.setMonth(d.getMonth()+k);else d.setDate(d.getDate()+k*(c.freq==='w2'?14:7))}return out}
 const PHC={};
 async function planHist(it,days){const sym=ySym(it),rg=days<=28?'1mo':days<=85?'3mo':days<=175?'6mo':days<=360?'1y':days<=720?'2y':days<=1800?'5y':'10y',key=sym+'|'+rg;
   if(PHC[key]&&Date.now()-PHC[key].t<6*3600e3)return PHC[key].pts;const y=yParse(await nj(yUrl(sym,rg,'1d')));PHC[key]={t:Date.now(),pts:y.pts};return y.pts}
-async function planSim(p,force){if(!NAT||!p.plans)return;let ch=false;
+async function planSim(p,force){if(!NAT||!p.plans)return;let ch=false;Object.keys(p.plans).forEach(n=>{const a0=JSON.stringify(p.plans[n].alloc);planFill(p,n);if(JSON.stringify(p.plans[n].alloc)!==a0)ch=true});
   for(const n of Object.keys(p.plans)){const c=p.plans[n];if(!(c.amt>0)||!c.start||!Object.keys(c.alloc||{}).length)continue;if(!force&&c.simT&&Date.now()-c.simT<6*3600e3)continue;
     const base=c.base||{d:'1970-01-01',q:{},c:{}},from=new Date(base.d+'T23:59:59'),to=new Date(),ds=planDates(c,from,to);
     const amtUSD=c.amt/(S.rates[c.cur]||NaN),eurK=S.rates[c.cur]||NaN;if(!isFinite(amtUSD))continue;
@@ -1114,7 +1116,7 @@ function renderPlans(force){const p=pfCur,box=$('#pfPl');if(!box)return;if(!forc
       <div class="acts"><button class="btn plSave">Uložit</button><button class="btn gh plCan">Zrušit</button>${S.plDraft&&S.plDraft.n===n?'':`<button class="btn gh plDel" style="color:#f0504a">${S.plDelSure===n?'Opravdu smazat i jeho položky?':'🗑 Smazat plán'}</button>`}</div></div>`}
     const sum=Object.values(c.alloc||{}).reduce((a,b)=>a+(+b||0),0);
     return `<div class="plb" data-pl="${esc(n)}"><b>📅 Plán „${esc(n)}“</b> <button class="btn ${c.amt>0?'gh':''} plEd" style="float:right;min-height:32px;padding:0 10px">${c.amt>0?'Upravit':'Nastavit'}</button><div class="sub">${c.amt>0&&c.start?`${fmt(c.amt,c.cur||'EUR')} ${FRQ[c.freq||'m']} od ${dCz(c.start)} · rozdělení ${nf({maximumFractionDigits:1}).format(sum)} %`:'Automatické investování zatím není nastavené. Klepni na Nastavit, zadej částku, jak často a od kdy, a kusy se budou dopočítávat samy.'}</div>
-      ${c.base||c.simT?`<div class="sub">${c.base?'Srovnáno podle screenshotu '+dCz(c.base.d)+(c.simT&&c.amt>0?', pak dopočteno '+(c.simN||0)+' nákupů':''):'Dopočteno '+(c.simN||0)+' nákupů od začátku'}.${c.amt>0?' Orientační odhad, skutečné nákupy XTB se můžou o pár % lišit.':''}</div>`:''}</div>`}).join('')+
+      ${c.base||c.simT?`<div class="sub">${c.base?'Srovnáno podle screenshotu '+dCz(c.base.d)+(c.amt>0?(c.simN>0?', pak dopočteno '+c.simN+' nákupů':', zatím žádný nový nákup')+(()=>{const nx=planDates(c,new Date(),new Date(Date.now()+400*86400e3))[0];return nx?'. Další nákup '+dCz(nx):''})():''):'Dopočteno '+(c.simN||0)+' nákupů od začátku'}.${c.amt>0?' Orientační odhad, skutečné nákupy XTB se můžou o pár % lišit.':''}</div>`:''}</div>`}).join('')+
     (S.plDraft?'':ns.length||/xtb/i.test(p.n)||p.h.some(h=>/^xtb/.test(h.src||''))?`<div class="acts"><button class="btn gh" id="plNew">＋ Pravidelná investice</button></div>`:'')}
 $('#pfPl').addEventListener('click',e=>{const p=pfCur;if(!p)return;const b=e.target.closest('[data-pl]'),n=b&&b.dataset.pl;
   if(e.target.id==='plNew'){let k=1,nm='Plán';while(planNames(p).includes(nm))nm='Plán '+(++k);S.plDraft={n:nm,c:{amt:0,cur:'EUR',freq:'m',start:'',alloc:{}}};S.plEd=nm;renderPlans(1);return}
@@ -1282,6 +1284,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['85','14. 12. 2026',['Plán: chybějící podíl (např. FTSE 22 %) se doplní do 100 %, u karty plánu je vidět další nákup']],
  ['84','14. 12. 2026',['Import: screenshot XTB Auto Invest vyplní částku, frekvenci a začátek plánu','Při importu plánu jde rovnou zapnout automatické investování','Plán: Zrušit opravdu zruší nový plán, přibylo Smazat plán, prázdné plány zmizí','Alarm jde pozastavit ⏸ a zase zapnout ▶']],
  ['83','14. 12. 2026',['Portfolio: investiční plán XTB se dopočítává sám (částka, frekvence, začátek, rozdělení v %)','Screenshot plánu plán srovná na skutečný stav a od něj se počítá dál']],
  ['82','14. 12. 2026',['Zprávy: barevný proužek vlevo (varianta A)','„✓ Máš nejnovější verzi“ po minutě zmizí','Alarmy: klepnutím na alarm ho upravíš (Upravit alarm + Zrušit)']],
