@@ -251,7 +251,7 @@ body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{
   <h3>Moje alarmy</h3>
   <div id="aAll"></div>
   <h3>Zvuk upozornění</h3>
-  <div class="fld"><label for="sndK">Zvuk</label><select id="sndK"><option value="def">Výchozí zvuk oznámení</option><option value="beep">Pípnutí</option><option value="ding">Cinknutí</option><option value="cash">Pokladna</option><option value="alert">Poplach</option><option value="alarm">Budík (3 s)</option><option value="none">Bez zvuku (jen vibrace)</option></select></div>
+  <div class="fld"><label for="sndK">Zvuk</label><select id="sndK"><option value="def">Výchozí zvuk oznámení</option><option value="beep">Pípnutí</option><option value="ding">Cinknutí</option><option value="cash">Pokladna (ka-čing)</option><option value="coins">Mince (cinkání)</option><option value="alert">Poplach</option><option value="alarm">Budík (3 s)</option><option value="none">Bez zvuku (jen vibrace)</option></select></div>
   <div class="fld"><label for="sndV">Hlasitost</label><div class="rng"><input type="range" id="sndV" min="0" max="100" step="5" value="80"><span id="sndVv">80 %</span></div></div>
   <div class="acts"><button class="btn gh" id="sndT">▶ Test</button></div>
   <p class="sub">Alarm „Jednou“ upozorní jen jednou, opakovaný znovu až po zvolené pauze. Na pozadí telefon kontroluje ceny zhruba každých 15–30 minut, v otevřené aplikaci při každé obnově cen.</p>
@@ -1202,6 +1202,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['79','14. 12. 2026',['Zvuk Pokladna předělán na skutečné ka-čing (zvonek, šuplík, mince)','Nový zvuk alarmu: Mince (cinkání)']],
  ['78','14. 12. 2026',['Alarmy: po přidání animace a „✓ Přidáno“, nový alarm se v seznamu rozsvítí','Alarmy: volba opakování (jednou, nejvýš 1× za hodinu, 4 hodiny nebo den)']],
  ['77','14. 12. 2026',['Apka a widget si předávají poslední cenu, platí ta novější','Widget: u změny je vidět období (1H, 1D, 7D…), ceny zaokrouhlené stejně jako v apce','Hlášení problému je kratší, stejné řádky po sobě se sloučí (×N)']],
  ['76','14. 12. 2026',['Menu: Záloha – uložit do Stažených a obnovit ze souboru','Aktualizace jedním tlačítkem: zkontrolovat, stáhnout, nainstalovat']],

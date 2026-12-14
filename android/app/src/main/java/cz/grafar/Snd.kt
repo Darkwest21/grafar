@@ -8,7 +8,7 @@ import android.media.ToneGenerator
 
 /* Zvuky alarmů. Kanál oznámení je tichý, zvuk hrajeme sami, aby šel vybrat a nastavit hlasitost. */
 object Snd {
-    val KEYS = listOf("def", "beep", "ding", "cash", "alert", "alarm", "none")
+    val KEYS = listOf("def", "beep", "ding", "cash", "coins", "alert", "alarm", "none")
 
     fun get(c: Context): Pair<String, Int> {
         val p = Data.prefs(c)
@@ -36,6 +36,20 @@ object Snd {
         } catch (e: Exception) { try { r.stop() } catch (x: Exception) { } }
     }
 
+    /* nahraný zvuk z res/raw (pokladna, mince) */
+    private fun raw(c: Context, res: Int, vol: Int) {
+        val mp = try { android.media.MediaPlayer() } catch (e: Exception) { return }
+        try {
+            mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            c.resources.openRawResourceFd(res).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
+            mp.prepare()
+            val v = vol / 100f; mp.setVolume(v, v)
+            mp.start()
+            Thread.sleep(mp.duration.toLong().coerceIn(200L, 3000L) + 100L)
+        } catch (e: Exception) { } finally { try { mp.release() } catch (e: Exception) { } }
+    }
+
     /* hraje synchronně (max ~3 s), volat mimo hlavní vlákno */
     fun play(c: Context, k: String = get(c).first, vol: Int = get(c).second) {
         if (vol <= 0) return
@@ -43,7 +57,8 @@ object Snd {
             "none" -> {}
             "beep" -> tones(vol, listOf(ToneGenerator.TONE_PROP_BEEP2 to 400))
             "ding" -> tones(vol, listOf(ToneGenerator.TONE_DTMF_D to 140, ToneGenerator.TONE_DTMF_9 to 380))
-            "cash" -> tones(vol, listOf(ToneGenerator.TONE_DTMF_3 to 70, ToneGenerator.TONE_DTMF_6 to 70, ToneGenerator.TONE_DTMF_9 to 70, ToneGenerator.TONE_DTMF_D to 260))
+            "cash" -> raw(c, R.raw.snd_cash, vol)
+            "coins" -> raw(c, R.raw.snd_coins, vol)
             "alert" -> tones(vol, listOf(ToneGenerator.TONE_CDMA_HIGH_L to 300, ToneGenerator.TONE_CDMA_LOW_L to 300, ToneGenerator.TONE_CDMA_HIGH_L to 300, ToneGenerator.TONE_CDMA_LOW_L to 300))
             "alarm" -> ring(c, RingtoneManager.TYPE_ALARM, vol, 3000)
             else -> ring(c, RingtoneManager.TYPE_NOTIFICATION, vol, 2500)
