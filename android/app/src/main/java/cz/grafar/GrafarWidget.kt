@@ -51,9 +51,11 @@ class GrafarWidget : AppWidgetProvider() {
                     if (manual) Data.prefs(context).edit().putLong("perLock", System.currentTimeMillis() - 8000 + 200).commit()
                     if (a == ACTION_REFRESH) {
                         startCool(context.applicationContext)
-                        // konec odpočtu přesně po 30 s (budík je jen záloha), aby čas nešel do mínusu
-                        val app = context.applicationContext
-                        Thread { try { Thread.sleep(COOL_MS + 150) } catch (e: Exception) { }; coolState(app) }.start()
+                        // konec odpočtu přesně po 30 s: příjem (goAsync) držíme otevřený, aby Android
+                        // proces mezitím nezmrazil (limit je 60 s); budík je jen záloha
+                        val left = Data.prefs(context).getLong("rfCool", 0L) - System.currentTimeMillis()
+                        if (left > 0) try { Thread.sleep(left + 150) } catch (e: Exception) { }
+                        coolState(context.applicationContext)
                     }
                 } finally {
                     pending.finish()
@@ -75,7 +77,7 @@ class GrafarWidget : AppWidgetProvider() {
             Data.prefs(c).edit().putLong("rfCool", until).commit()
             try {
                 val am = c.getSystemService(android.app.AlarmManager::class.java)
-                am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME, android.os.SystemClock.elapsedRealtime() + COOL_MS + 300,
+                am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + COOL_MS + 300,
                     PendingIntent.getBroadcast(c, 9, Intent(c, GrafarWidget::class.java).setAction(ACTION_COOL_END), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             } catch (e: Exception) { }
             coolState(c)
