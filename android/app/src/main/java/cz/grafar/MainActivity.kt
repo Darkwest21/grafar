@@ -152,6 +152,16 @@ class MainActivity : Activity() {
         fun alarmsFired(): String = Alarms.firedJson(this@MainActivity)
 
         @JavascriptInterface
+        fun alarmFireRep(id: String, title: String, text: String) {
+            Alarms.markLast(this@MainActivity, id)
+            Log.add(this@MainActivity, "alarm (v aplikaci, opakovaný): $title")
+            Alarms.notify(this@MainActivity, id.hashCode(), title, text)
+        }
+
+        @JavascriptInterface
+        fun alarmLast(): String = Alarms.lastJson(this@MainActivity)
+
+        @JavascriptInterface
         fun alarmFire(id: String, title: String, text: String) {
             Alarms.markFired(this@MainActivity, id)
             Log.add(this@MainActivity, "alarm (v aplikaci): $title")

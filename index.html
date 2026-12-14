@@ -102,7 +102,11 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .res .rn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.rp{white-space:nowrap;font-weight:700;font-size:14px;text-align:right}.rp small{display:block;font-weight:400;color:#8b949e;font-size:11px}
 .rt{margin-left:6px;font-size:11px;color:#8b949e;border:1px solid var(--line);border-radius:8px;padding:1px 6px;white-space:nowrap}
 .alf{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.alf select,.alf input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 7px;min-height:44px;font-size:16px;color:var(--ink)}.alf input{width:9em;flex:1}
-.al{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0}.al span{flex:1}.al.done{opacity:.5}.al button{background:none;border:0;color:#8b949e;font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
+.al{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0}.al span{flex:1}.al.done{opacity:.5}
+.al.new{animation:alNew 1.6s ease-out}@keyframes alNew{0%{transform:translateY(-10px) scale(.97);opacity:0;border-color:var(--acc);box-shadow:0 0 0 0 rgba(245,197,24,.0)}20%{transform:none;opacity:1;border-color:var(--acc);box-shadow:0 0 0 6px rgba(245,197,24,.35)}100%{border-color:var(--line);box-shadow:0 0 0 0 rgba(245,197,24,0)}}
+#aAdd.okA{background:#2FBF71!important;color:#06130b!important;animation:okA .5s ease-out}@keyframes okA{0%{transform:scale(.92)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+.al .rep{font-size:12px;color:var(--acc);margin-left:4px;white-space:nowrap}
+#alN.pop{animation:okA .6s ease-out}.al button{background:none;border:0;color:#8b949e;font-size:20px;min-width:36px;min-height:36px;cursor:pointer}
 .bell{color:#f2b33d;font-size:12px;margin-left:4px}
 .seg{display:flex;gap:6px}.seg button{flex:1;background:#15171a;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:8px 4px;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}.seg button b{font-size:17px}.seg button.on{border-color:#f2b33d;color:#f2b33d;background:#2a2414}
 .wr{display:flex;align-items:center;gap:10px;background:#15171a;border:1px solid var(--line);border-radius:14px;padding:6px 8px;margin-bottom:6px;user-select:none;-webkit-user-select:none}
@@ -241,6 +245,7 @@ body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{
   <div id="nPs" class="rng"><input type="range" id="aRs" min="-30" max="30" step="0.5" value="5" aria-label="Posun ceny v procentech"><span id="aRv"></span></div>
   <div id="nC" class="alf" style="margin-top:10px" hidden><select id="cDir"><option value="a">Stoupne o</option><option value="b">Klesne o</option></select><input id="cP" type="number" step="any" inputmode="decimal" placeholder="5" style="width:3.6em;flex:0 0 3.6em"><span>%</span><span>za</span><input id="cN" type="number" step="any" inputmode="decimal" placeholder="1" style="width:3.6em;flex:0 0 3.6em"><select id="cU"><option value="1">hodin</option><option value="24" selected>dní</option></select></div>
   <div id="nCs" class="rng" hidden><input type="range" id="cR" min="0.5" max="50" step="0.5" value="5" aria-label="Změna v procentech"><span id="cRv">5 %</span></div>
+  <div class="fld" style="margin-top:8px"><label for="aRep">Opakování</label><select id="aRep"><option value="0">Jednou (pak se alarm vypne)</option><option value="60">Opakovat, nejvýš jednou za hodinu</option><option value="240">Opakovat, nejvýš jednou za 4 hodiny</option><option value="1440">Opakovat, nejvýš jednou denně</option></select></div>
   <div class="acts"><button class="btn" id="aAdd">Přidat alarm</button></div>
   <p class="sub" id="aM"></p>
   <h3>Moje alarmy</h3>
@@ -249,7 +254,7 @@ body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{
   <div class="fld"><label for="sndK">Zvuk</label><select id="sndK"><option value="def">Výchozí zvuk oznámení</option><option value="beep">Pípnutí</option><option value="ding">Cinknutí</option><option value="cash">Pokladna</option><option value="alert">Poplach</option><option value="alarm">Budík (3 s)</option><option value="none">Bez zvuku (jen vibrace)</option></select></div>
   <div class="fld"><label for="sndV">Hlasitost</label><div class="rng"><input type="range" id="sndV" min="0" max="100" step="5" value="80"><span id="sndVv">80 %</span></div></div>
   <div class="acts"><button class="btn gh" id="sndT">▶ Test</button></div>
-  <p class="sub">Každý alarm upozorní jen jednou. Na pozadí telefon kontroluje ceny zhruba každých 15–30 minut, v otevřené aplikaci při každé obnově cen.</p>
+  <p class="sub">Alarm „Jednou“ upozorní jen jednou, opakovaný znovu až po zvolené pauze. Na pozadí telefon kontroluje ceny zhruba každých 15–30 minut, v otevřené aplikaci při každé obnově cen.</p>
   <div class="acts"><button class="btn gh" data-close>Zavřít</button></div>
 </div></div>
 <div class="sheet" id="pfS"><div class="pane">
@@ -504,7 +509,7 @@ function wCommit(){const ed=S.wEd;S.wEd=false;$('#wset').classList.remove('ed');
   const b=$('#wSave');if(b){b.textContent='✓ Uloženo';b.classList.add('ok');setTimeout(()=>{b.hidden=true;b.classList.remove('ok')},900)}if($('#wset').classList.contains('on'))renderWset()}
 function wItems(){const wl=S.wDraft||load('wl',null);if(!wl){const o=order().map(i=>({i,on:true,cur:'USD'})),a=pfById('pf:all');if(a)o.push({i:pfItem(a),on:false,cur:S.cur});return o}const m=new Map(S.items.map(i=>[i.id,i])),out=[];
   wl.forEach(x=>{if(x.rm){m.delete(x.id);return}if(String(x.id).startsWith('pf:')){const p=pfById(x.id);if(p)out.push({i:pfItem(p),on:x.on!==false,cur:x.cur||p.cur});return}const i=m.get(x.id);if(i){out.push({i,on:x.on!==false,cur:x.cur||'USD'});m.delete(x.id)}});m.forEach(i=>out.push({i,on:true,cur:'USD'}));if(!out.some(x=>x.i.id==='pf:all')&&!(wl||[]).some(x=>x.id==='pf:all'&&x.rm)){const a=pfById('pf:all');if(a)out.push({i:pfItem(a),on:false,cur:S.cur})}return out}
-function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>({...x.i,_c:x.cur})).map(i=>{if(i.t==='pf')return pfSync(i);const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {cur:i._c,s:i.s,cg:i.cg||null,td:i.td||null,yf:(i.td||i.yf)?ySym(i):null,n:i.dn?'ETF · '+i.dn:(isTok(i)?'Token · ':i.t==='stock'&&exOf(i)?'Akcie '+exOf(i)+' · ':'')+(i.n||'')||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
+function syncApp(){if(!APP)return;try{APP.sync(JSON.stringify({alarms:S.alarms.filter(a=>!a.done).map(a=>({id:a.id,s:a.s,n:a.n||null,cg:a.cg||null,td:a.td||null,yf:a.yf||null,kind:a.kind||'p',dir:a.dir,p:a.p??null,pct:a.pct??null,win:a.win||null,hrs:a.hrs??null,cur:a.cur,rep:a.rep||0,last:a.last||0})),cur:S.cur,kTD:S.kTD,kCG:S.kCG,items:wItems().filter(x=>x.on).map(x=>({...x.i,_c:x.cur})).map(i=>{if(i.t==='pf')return pfSync(i);const q=i.cg?S.q['cg:'+i.cg]:null,b=String(i.yf||i.td||i.s).split(/[.:]/)[0].toUpperCase(),st=i.t==='stock'||i.t==='etf';return {cur:i._c,s:i.s,cg:i.cg||null,td:i.td||null,yf:(i.td||i.yf)?ySym(i):null,n:i.dn?'ETF · '+i.dn:(isTok(i)?'Token · ':i.t==='stock'&&exOf(i)?'Akcie '+exOf(i)+' · ':'')+(i.n||'')||null,t:i.t||null,img:q&&q.img?q.img:st?(stockLogo(i)[0]||null):null,img2:st?(stockLogo(i)[1]||null):null}})}))}catch(e){}}
 const GH='Darkwest21/grafar';
 const curBuild=()=>{try{return APP&&APP.versionCode?+APP.versionCode():0}catch(e){return 0}};
 const updNew=()=>!!(S.upd&&curBuild()&&S.upd.n>curBuild());
@@ -577,7 +582,7 @@ const WL={h:'hodinu',d:'den',w:'týden',m:'měsíc',y:'rok'};let nK='p',nItem=nu
 const hTxt=h=>{if(h>=24&&h%24===0){const d=h/24;return d+' '+(d===1?'den':d>=2&&d<=4?'dny':'dní')}const n=nf({maximumFractionDigits:1}).format(h);return n+' '+(h===1?'hodinu':h>=2&&h<=4&&h%1===0?'hodiny':'hodin')};
 const aTxt=a=>a.kind==='c'?(a.dir==='a'?'stoupne o ':'klesne o ')+nf({maximumFractionDigits:2}).format(a.pct)+' % za '+(a.hrs?hTxt(a.hrs):WL[a.win||'d']):(a.dir==='a'?'nad ':'pod ')+fmt(a.p,a.cur);
 function alarmList(iid){const l=S.alarms.filter(a=>!iid||a.iid===iid);if(!l.length)return iid?'':'<p class="sub">Zatím žádné alarmy.</p>';
-  return l.map(a=>`<div class="al${a.done?' done':''}"><span><b>${esc(a.s)}</b> ${aTxt(a)}${a.done?' · <small>splněno '+new Date(a.done).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>':''}</span><button data-adel="${esc(a.id)}" aria-label="Smazat alarm">✕</button></div>`).join('')}
+  return l.map(a=>`<div class="al${a.done?' done':''}${a.id===S.alNew?' new':''}"><span><b>${esc(a.s)}</b> ${aTxt(a)}${a.rep?'<span class="rep">🔁 '+(a.rep>=1440?'max. 1× denně':'max. 1× za '+(a.rep/60)+' h')+'</span>':''}${a.last&&a.rep?' · <small>naposledy '+new Date(a.last).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>':''}${a.done?' · <small>splněno '+new Date(a.done).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'</small>':''}</span><button data-adel="${esc(a.id)}" aria-label="Smazat alarm">✕</button></div>`).join('')}
 function alBadge(){const n=S.alarms.filter(a=>!a.done).length,e=$('#alN');if(!e)return;e.hidden=!n;e.textContent=n>9?'+9':n}
 function renderAlarms(){const e=$('#aAll');if(e)e.innerHTML=alarmList(null);const d=$('#aL');if(d&&cur)d.innerHTML=alarmList(cur.id);alBadge()}
 function saveAlarms(){save('alarms',S.alarms);syncApp();renderAlarms();render()}
@@ -595,22 +600,26 @@ async function nSearch(){const q=$('#nQ').value.trim(),R=$('#nR');if(!q){R.inner
     R.innerHTML=nRes.map((r,k)=>resRow(r,k,TL)).join('')||(ext.length?'':'<div class="sub">Hledám…</div>')};
   draw([]);if(q.length<2)return;const ext=await searchAll(q);if(q!==$('#nQ').value.trim())return;draw(ext);if(!nRes.length)R.innerHTML='<div class="sub">Nic nenalezeno.</div>';else fillPrices(nRes,R)}
 function addAlarm(){if(Date.now()-(S.lastAdd||0)<1000)return;const it=nItem;if(!it){$('#nQ').focus();return}
-  const base={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),iid:it.id,s:it.s,n:it.n,cg:it.cg,td:it.td,yf:it.yf,cur:S.cur};let a;
+  const rep=+$('#aRep').value||0,base={id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),iid:it.id,s:it.s,n:it.n,cg:it.cg,td:it.td,yf:it.yf,cur:S.cur,...(rep?{rep}:{})};let a;
   if(nK==='c'){const pct=parseFloat(String($('#cP').value).replace(',','.'));if(!(pct>0)){$('#cP').focus();return}const n=parseFloat(String($('#cN').value).replace(',','.'));if(!(n>0)){$('#cN').focus();$('#aM').textContent='Zadej, za kolik hodin nebo dní.';return}a={...base,kind:'c',dir:$('#cDir').value,pct,hrs:n*+$('#cU').value}}
   else{const p=parseFloat(String($('#aP').value).replace(',','.'));if(!(p>0)){$('#aP').focus();return}const cp=nCur(),dir=$('#aDir').value;
     if(!isNaN(cp)&&(dir==='a'?cp>=p:cp<=p)){$('#aM').textContent='Cena už teď je '+(dir==='a'?'nad':'pod')+' touto hranicí ('+fmt(cp)+'). Zadej jinou cenu nebo změň směr.';return}
     a={...base,kind:'p',dir,p}}
   if(S.alarms.some(x=>!x.done&&x.iid===a.iid&&(x.kind||'p')===a.kind&&x.dir===a.dir&&x.p===a.p&&x.pct===a.pct&&x.hrs===a.hrs)){$('#aM').textContent='Tenhle alarm už máš.';return}
-  S.lastAdd=Date.now();S.alarms.push(a);$('#aM').textContent='Alarm přidán: '+a.s+' '+aTxt(a)+'.';L('alarm přidán '+a.s+' '+aTxt(a));saveAlarms();
+  S.lastAdd=Date.now();S.alarms.push(a);$('#aM').textContent='✓ Alarm přidán: '+a.s+' '+aTxt(a)+(rep?' (opakuje se)':'')+'.';L('alarm přidán '+a.s+' '+aTxt(a)+(rep?' opakování '+rep+' min':''));S.alNew=a.id;saveAlarms();
+  {const b=$('#aAdd');b.textContent='✓ Přidáno';b.classList.remove('okA');void b.offsetWidth;b.classList.add('okA');clearTimeout(S.aAddT);S.aAddT=setTimeout(()=>{b.textContent='Přidat alarm';b.classList.remove('okA')},1800);
+   const n=$('#alN');if(n){n.classList.remove('pop');void n.offsetWidth;n.classList.add('pop')}try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}
+   setTimeout(()=>{const r=document.querySelector('#aAll .al.new');if(r)r.scrollIntoView({behavior:'smooth',block:'nearest'});S.alNew=null},60)}
   try{if(APP&&APP.notifAllowed&&!APP.notifAllowed())APP.askNotif()}catch(e){}}
 function delAlarm(id){S.alarms=S.alarms.filter(a=>a.id!==id);saveAlarms()}
 window.grafarFired=()=>syncFired();
 function syncFired(){try{if(!APP||!APP.alarmsFired)return;const f=JSON.parse(APP.alarmsFired()||'[]');let ch=false;
-  S.alarms.forEach(a=>{if(!a.done&&f.includes(a.id)){a.done=Date.now();ch=true}});if(ch)saveAlarms()}catch(e){}}
-function checkAlarms(){let ch=false;S.alarms.forEach(a=>{if(a.done)return;const it=S.items.find(i=>i.id===a.iid)||a;const q=S.q[qKey(it)];const k=S.rates[a.cur];
-  if(a.kind==='c'){const wk=a.hrs?{1:'h',24:'d',168:'w'}[a.hrs]:(a.win||'d');if(!wk)return;const v=q&&{h:q.h1,d:q.c,w:q.d7}[wk];if(v==null||isNaN(v))return;if(a.dir==='a'?v>=a.pct:v<=-a.pct){a.done=Date.now();ch=true;const t=a.s+(a.dir==='a'?' stoupl':' klesl')+' o '+nf({maximumFractionDigits:1,minimumFractionDigits:1}).format(Math.abs(v))+' % za '+(a.hrs?hTxt(a.hrs):WL[a.win||'d']),tx='Hranice byla '+(a.dir==='a'?'+':'−')+a.pct+' %';L('alarm: '+t);try{if(APP&&APP.alarmFire)APP.alarmFire(a.id,t,tx)}catch(e){}}return}
-  if(!q||q.p==null||!k)return;const pr=q.p*k;if(a.dir==='a'?pr>=a.p:pr<=a.p){a.done=Date.now();ch=true;const t=a.s+' je '+aTxt(a),tx='Aktuální cena '+fmt(pr,a.cur);L('alarm: '+t);
-    try{if(APP&&APP.alarmFire)APP.alarmFire(a.id,t,tx)}catch(e){}}});if(ch)saveAlarms()}
+  S.alarms.forEach(a=>{if(!a.done&&!a.rep&&f.includes(a.id)){a.done=Date.now();ch=true}});if(ch)saveAlarms()}catch(e){}}
+function checkAlarms(){let ch=false;let nl={};try{nl=APP&&APP.alarmLast?JSON.parse(APP.alarmLast()||'{}'):{}}catch(e){}
+  const fire=(a,t,tx)=>{L('alarm: '+t);if(a.rep){a.last=Date.now();try{if(APP&&APP.alarmFireRep)APP.alarmFireRep(a.id,t,tx);else if(APP&&APP.alarmFire)APP.alarmFire(a.id,t,tx)}catch(e){}}else{a.done=Date.now();try{if(APP&&APP.alarmFire)APP.alarmFire(a.id,t,tx)}catch(e){}}ch=true};
+  S.alarms.forEach(a=>{if(a.done)return;if(a.rep){const l=Math.max(a.last||0,nl[a.id]||0);if(l>(a.last||0)){a.last=l;ch=true}if(Date.now()-l<a.rep*60000)return}const it=S.items.find(i=>i.id===a.iid)||a;const q=S.q[qKey(it)];const k=S.rates[a.cur];
+  if(a.kind==='c'){const wk=a.hrs?{1:'h',24:'d',168:'w'}[a.hrs]:(a.win||'d');if(!wk)return;const v=q&&{h:q.h1,d:q.c,w:q.d7}[wk];if(v==null||isNaN(v))return;if(a.dir==='a'?v>=a.pct:v<=-a.pct){const t=a.s+(a.dir==='a'?' stoupl':' klesl')+' o '+nf({maximumFractionDigits:1,minimumFractionDigits:1}).format(Math.abs(v))+' % za '+(a.hrs?hTxt(a.hrs):WL[a.win||'d']),tx='Hranice byla '+(a.dir==='a'?'+':'−')+a.pct+' %';fire(a,t,tx)}return}
+  if(!q||q.p==null||!k)return;const pr=q.p*k;if(a.dir==='a'?pr>=a.p:pr<=a.p){const t=a.s+' je '+aTxt(a),tx='Aktuální cena '+fmt(pr,a.cur);fire(a,t,tx)}});if(ch)saveAlarms()}
 function closeSheet(sh){if(sh.id==='wset')wCommit();sh.classList.remove('on');if(sh.id==='pfS'&&S.pfFromW){S.pfFromW=false;grafarOpen('widget');const y=S.wScr||0;requestAnimationFrame(()=>{$('#wset .pane').scrollTop=y});return}if(sh.id==='cl'){$('#menuB').click();return}if(sh.id==='add'&&S.addW){S.addW=false;grafarOpen('widget')}}
 window.grafarBack=()=>{const d=$('#det');
   if(d.classList.contains('fs')){d.classList.remove('fs');setTimeout(()=>draw(),50);return true}
@@ -1193,6 +1202,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['78','14. 12. 2026',['Alarmy: po přidání animace a „✓ Přidáno“, nový alarm se v seznamu rozsvítí','Alarmy: volba opakování (jednou, nejvýš 1× za hodinu, 4 hodiny nebo den)']],
  ['77','14. 12. 2026',['Apka a widget si předávají poslední cenu, platí ta novější','Widget: u změny je vidět období (1H, 1D, 7D…), ceny zaokrouhlené stejně jako v apce','Hlášení problému je kratší, stejné řádky po sobě se sloučí (×N)']],
  ['76','14. 12. 2026',['Menu: Záloha – uložit do Stažených a obnovit ze souboru','Aktualizace jedním tlačítkem: zkontrolovat, stáhnout, nainstalovat']],
  ['75','14. 12. 2026',['Moje portfolia: pořadí přetažením za ≡','Řádek s nákupy z Fio pod položkou opraven, data první a poslední ve správném pořadí','Widget: nová položka „Moje portfolia“ = součet všech portfolií (zapneš v Nastavení widgetu)']],

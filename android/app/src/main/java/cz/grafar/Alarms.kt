@@ -35,7 +35,7 @@ object Alarms {
         val f = fired(c)
         var active = 0
         val a = list(c)
-        for (i in 0 until a.length()) if (!f.contains(a.getJSONObject(i).optString("id"))) active++
+        for (i in 0 until a.length()) { val o = a.getJSONObject(i); if (o.optInt("rep", 0) > 0 || !f.contains(o.optString("id"))) active++ }
         if (active == 0) { am.cancel(pi); return }
         am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 15 * 60_000L,
             AlarmManager.INTERVAL_FIFTEEN_MINUTES, pi)
@@ -66,6 +66,25 @@ object Alarms {
             .build()
         try { nm.notify(id, n) } catch (e: SecurityException) { Log.add(c, "alarm: oznámení není povolené") }
         if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) Thread { Snd.play(c) }.start() else Snd.play(c)
+    }
+
+    /* opakované alarmy: čas posledního upozornění (id → ms) */
+    private fun lastMap(c: Context): JSONObject = try { JSONObject(Data.prefs(c).getString("alast", "{}")!!) } catch (e: Exception) { JSONObject() }
+    fun lastJson(c: Context): String = lastMap(c).toString()
+    @Synchronized
+    fun markLast(c: Context, id: String) {
+        val m = lastMap(c); m.put(id, System.currentTimeMillis())
+        Data.prefs(c).edit().putString("alast", m.toString()).apply()
+    }
+    /* jednorázový → vypnout; opakovaný → jen zapsat čas */
+    private fun fire(c: Context, o: JSONObject) {
+        val id = o.optString("id")
+        if (o.optInt("rep", 0) > 0) markLast(c, id) else markFired(c, id)
+    }
+    private fun waiting(o: JSONObject, last: JSONObject): Boolean {
+        val rep = o.optInt("rep", 0); if (rep <= 0) return false
+        val l = maxOf(last.optLong(o.optString("id"), 0L), o.optLong("last", 0L))
+        return System.currentTimeMillis() - l < rep * 60_000L
     }
 
     fun markFired(c: Context, id: String) {
@@ -187,7 +206,8 @@ object Alarms {
     private fun checkNow(c: Context) {
         val a = list(c)
         val f = fired(c)
-        val todo = (0 until a.length()).map { a.getJSONObject(it) }.filter { !f.contains(it.optString("id")) }
+        val last = lastMap(c)
+        val todo = (0 until a.length()).map { a.getJSONObject(it) }.filter { (it.optInt("rep", 0) > 0 || !f.contains(it.optString("id"))) && !waiting(it, last) }
         if (todo.isEmpty()) { schedule(c); return }
         val rates = HashMap<String, Double>(); rates["USD"] = 1.0
         try {
@@ -206,7 +226,7 @@ object Alarms {
                 if (pct.isNaN()) continue
                 if ((up && ch >= pct) || (!up && ch <= -pct)) {
                     val id = o.optString("id")
-                    markFired(c, id)
+                    fire(c, o)
                     val wl = if (!hrs.isNaN() && hrs > 0) hrsText(hrs) else when (o.optString("win")) { "h" -> "hodinu"; "w" -> "týden"; "m" -> "měsíc"; "y" -> "rok"; else -> "den" }
                     val chs = String.format(Locale("cs", "CZ"), "%+.1f %%", ch)
                     Log.add(c, "alarm: ${o.optString("s")} změna $chs za $wl")
@@ -225,7 +245,7 @@ object Alarms {
             if (lim.isNaN()) continue
             if ((above && price >= lim) || (!above && price <= lim)) {
                 val id = o.optString("id")
-                markFired(c, id)
+                fire(c, o)
                 Log.add(c, "alarm: ${o.optString("s")} ${if (above) "nad" else "pod"} ${fmt(lim, cur)} (cena ${fmt(price, cur)})")
                 notify(c, id.hashCode(), "${o.optString("s")} je ${if (above) "nad" else "pod"} ${fmt(lim, cur)}",
                     "Aktuální cena ${fmt(price, cur)}" + (o.optString("n").takeIf { it.isNotBlank() && it != "null" }?.let { " · $it" } ?: ""))
