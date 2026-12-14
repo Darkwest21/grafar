@@ -519,7 +519,7 @@ async function checkUpdate(){const H={headers:{Accept:'application/vnd.github+js
 function renderUpd(){
   $('#uAuto').checked=!!S.uAuto;
   $('#verT').textContent=APP?(window.GRAFAR_CH==='test'?'Grafář test, verze ':'Grafář verze ')+curBuild():'Grafář (web)';
-  $('#uInfo').textContent=APP?'Máš verzi '+curBuild()+'. Nové verze se stahují z GitHubu, bez účtu a bez serveru. Seznam a nastavení zůstanou.':'Vzhled a funkce webu se aktualizují samy. Aktualizace se týká jen aplikace pro Android.';
+  $('#uInfo').textContent=APP?'Nové verze se stahují z GitHubu, bez účtu a bez serveru. Seznam a nastavení zůstanou.':'Vzhled a funkce webu se aktualizují samy. Aktualizace se týká jen aplikace pro Android.';
   const nw=updNew();$('#menuB').classList.toggle('dot',nw);
   const g=$('#uGo');if(g){const left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;g.hidden=!nw;g.disabled=left>0;
     g.textContent=left>0?'⏳ Staženo, instaluj přes Otevřít stažené · znovu za '+left+' s':'Stáhnout a aktualizovat na verzi '+(S.upd?.n||'')+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'');
@@ -530,13 +530,13 @@ function renderUpd(){
 /* jedno tlačítko: zkontrolovat → stáhnout a nainstalovat → instalovat (otevřít stažené) */
 function updOne(){const b=$('#uOne');if(!b)return;const nw=updNew(),dl=nw&&S.updDl===S.upd?.n,left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;
   b.disabled=!!S.chkBusy&&!nw;b.className='btn'+(nw?'':' gh');
-  b.textContent=S.chkBusy&&!nw?'⏳ Kontroluji…':!nw?'🔄 Zkontrolovat aktualizaci':dl||left>0?'📦 Nainstalovat verzi '+S.upd.n+' (otevře Stažené)':'⬇️ Stáhnout a nainstalovat verzi '+S.upd.n+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'');
+  b.textContent=S.chkBusy&&!nw?'⏳ Kontroluji…':!nw?(APP&&S.upd&&S.upd.n?'✓ Máš nejnovější verzi '+curBuild()+' · zkontrolovat znovu':'🔄 Zkontrolovat aktualizaci'):dl||left>0?'📦 Nainstalovat verzi '+S.upd.n+' (otevře Stažené)':'⬇️ Stáhnout a nainstalovat verzi '+S.upd.n+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(1).replace('.',',')+' MB)':'');
   b.dataset.st=!nw?'chk':dl||left>0?'inst':'dl'}
 $('#uOne').onclick=()=>{const st=$('#uOne').dataset.st;if(st==='dl')doUpdate();else if(st==='inst'){L('otevřít stažené');if(APP&&APP.openDownloads)APP.openDownloads();else doUpdate()}else chk().then(updOne)};
 function doUpdate(){if(!S.upd)return;if(S.updT&&Date.now()-S.updT<60000){toast('Stahování už běží, otevírám Stažené.');if(APP&&APP.openDownloads)APP.openDownloads();return}S.updT=Date.now();L('aktualizace na '+S.upd.n);
   if(APP&&APP.installUpdate){updMsg('Stahuji novou verzi…');APP.installUpdate(S.upd.url)}
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
-function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);if(/^Staženo/.test(t)&&S.upd){S.updDl=S.upd.n;updOne()}['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
+function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);if(/^(Máš nejnovější|Kontroluji|Je k dispozici)/.test(t)){['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=''});updOne();return}if(/^Staženo/.test(t)&&S.upd){S.updDl=S.upd.n;updOne()}['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;
 function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<20*3600000)return;checkUpdate().then(render).catch(()=>{})}
 
@@ -1202,6 +1202,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['80','14. 12. 2026',['Aktualizace: tlačítko samo ukazuje „✓ Máš nejnovější verzi“, bez textu navíc']],
  ['79','14. 12. 2026',['Zvuk Pokladna předělán na skutečné ka-čing (zvonek, šuplík, mince)','Nový zvuk alarmu: Mince (cinkání)']],
  ['78','14. 12. 2026',['Alarmy: po přidání animace a „✓ Přidáno“, nový alarm se v seznamu rozsvítí','Alarmy: volba opakování (jednou, nejvýš 1× za hodinu, 4 hodiny nebo den)']],
  ['77','14. 12. 2026',['Apka a widget si předávají poslední cenu, platí ta novější','Widget: u změny je vidět období (1H, 1D, 7D…), ceny zaokrouhlené stejně jako v apce','Hlášení problému je kratší, stejné řádky po sobě se sloučí (×N)']],
