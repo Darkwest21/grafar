@@ -222,7 +222,7 @@ body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{
   <div class="nsel" id="nSel"></div>
   <div class="seg" id="nK"><button data-k="p" class="on"><b>Cena</b>nad / pod částkou</button><button data-k="c"><b>%</b>změna za dobu</button></div>
   <div id="nP" class="alf" style="margin-top:10px"><select id="aDir"><option value="a">Nad</option><option value="b">Pod</option></select><input id="aP" type="number" step="any" inputmode="decimal"><span id="nCur"></span></div>
-  <div id="nPs" class="rng"><input type="range" id="aR" min="-30" max="30" step="0.5" value="5" aria-label="Posun ceny v procentech"><span id="aRv"></span></div>
+  <div id="nPs" class="rng"><input type="range" id="aRs" min="-30" max="30" step="0.5" value="5" aria-label="Posun ceny v procentech"><span id="aRv"></span></div>
   <div id="nC" class="alf" style="margin-top:10px" hidden><select id="cDir"><option value="a">Stoupne o</option><option value="b">Klesne o</option></select><input id="cP" type="number" step="any" inputmode="decimal" placeholder="5" style="width:3.6em;flex:0 0 3.6em"><span>%</span><span>za</span><input id="cN" type="number" step="any" inputmode="decimal" placeholder="1" style="width:3.6em;flex:0 0 3.6em"><select id="cU"><option value="1">hodin</option><option value="24" selected>dní</option></select></div>
   <div id="nCs" class="rng" hidden><input type="range" id="cR" min="0.5" max="50" step="0.5" value="5" aria-label="Změna v procentech"><span id="cRv">5 %</span></div>
   <div class="acts"><button class="btn" id="aAdd">Přidat alarm</button></div>
@@ -553,7 +553,7 @@ function saveAlarms(){save('alarms',S.alarms);syncApp();renderAlarms();render()}
 function nCur(){const q=nItem&&qOf(nItem);return q&&q.p!=null?conv(q.p):NaN}
 function pickItem(it){nItem=it;$('#nQ').value='';$('#nR').innerHTML='';const q=qOf(it)||{},cp=nCur();
   $('#nSel').innerHTML=`<span class="lg${it.t==='metal'?' m-'+esc(it.s):''}">${logo(it,q)}</span><span class="wn"><b>${esc(it.s)}</b><small>${esc(it.n||'')}</small></span><span class="np">${isNaN(cp)?'načítám…':fmt(cp)}${q.c!=null?`<small class="${cls(q.c)}">${pct(q.c)} 1D</small>`:''}</span>`;
-  $('#aP').value=isNaN(cp)?'':+cp.toPrecision(5);$('#aR').value=0;$('#aRv').textContent=isNaN(cp)?'':'0 % · '+fmt(cp);$('#aM').textContent=''}
+  $('#aP').value=isNaN(cp)?'':+cp.toPrecision(5);$('#aRs').value=0;$('#aRv').textContent=isNaN(cp)?'':'0 % · '+fmt(cp);$('#aM').textContent=''}
 function openAlarms(iid){$('#nCur').textContent=S.cur;const it=S.items.find(i=>i.id===iid)||order()[0];if(it)pickItem(it);
   $('#aM').textContent='U ceny se směr nad / pod nastaví sám podle aktuální ceny.';
   sndUi();renderAlarms();document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));$('#alS').classList.add('on');L('otevřeny alarmy')}
@@ -1115,6 +1115,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['73','14. 12. 2026',['Alarm: posuvník u částky opraven, pole a posuvník se teď hýbou spolu']],
  ['72','14. 12. 2026',['ETF z XTB: FTSE All-World, Core S&P 500, NASDAQ 100 se najdou vždy (pevná tabulka, odolné vůči chybám čtení)','ETF ukazují název místo zkratky','Nová loga Vanguard a iShares']],
  ['71','14. 12. 2026',['Import XTB: FTSE All-World se přečte i se závorkou (VWCE.DE)','Je vidět, že se hledá zkratka, a když se nenajde, napíše to','Ručně zadaná zkratka u plánu dopočítá kusy']],
  ['70','14. 12. 2026',['Opravené zkratky: Xiaomi 1810.HK, BYD 1211.HK, Eurowag EWG.L (i v uloženém portfoliu)','Import XTB: měna nákupní ceny se odhadne podle ceny, hledání dává přednost evropským a US burzám','Víc log u evropských akcií']],
@@ -1173,9 +1174,10 @@ $('#clB').onclick=clSheet;
 $('#alS').addEventListener('input',e=>{if(e.target.id!=='aP')return;const cp=nCur(),p=parseFloat(String(e.target.value).replace(',','.'));if(!isNaN(cp)&&p>0)$('#aDir').value=p>cp?'a':'b'});
 $('#alB').onclick=()=>openAlarms(cur&&$('#det').classList.contains('on')?cur.id:null);
 $('#aAdd').onclick=addAlarm;
-function aRset(){const v=+$('#aR').value,cp=nCur();$('#aRv').innerHTML=(v>0?'+':'')+nf({maximumFractionDigits:1}).format(v)+' %'+(isNaN(cp)?'':' · '+fmt(cp*(1+v/100)));
+function aRset(){const v=+$('#aRs').value,cp=nCur();$('#aRv').innerHTML=(v>0?'+':'')+nf({maximumFractionDigits:1}).format(v)+' %'+(isNaN(cp)?'':' · '+fmt(cp*(1+v/100)));
   if(!isNaN(cp)&&v!==0){$('#aP').value=+(cp*(1+v/100)).toPrecision(5);$('#aDir').value=v>0?'a':'b'}}
-$('#aR').oninput=aRset;
+$('#aRs').oninput=aRset;
+$('#aP').addEventListener('input',()=>{const cp=nCur(),x=parseFloat(String($('#aP').value).replace(',','.'));if(isNaN(cp)||!(x>0)){$('#aRv').textContent='';return}const v=(x/cp-1)*100;$('#aRs').value=Math.max(-30,Math.min(30,Math.round(v*2)/2));$('#aRv').textContent=(v>0?'+':'')+nf({maximumFractionDigits:1}).format(v)+' % · '+fmt(x);$('#aDir').value=v>=0?'a':'b'});
 $('#cR').oninput=()=>{const v=+$('#cR').value;$('#cRv').textContent=nf({maximumFractionDigits:1}).format(v)+' %';$('#cP').value=v};
 const sndG=()=>{try{return JSON.parse(localStorage.getItem('snd'))||{k:'def',v:80}}catch(e){return {k:'def',v:80}}};
 function sndUi(){const o=sndG();$('#sndK').value=o.k;$('#sndV').value=o.v;$('#sndVv').textContent=o.v+' %'}
