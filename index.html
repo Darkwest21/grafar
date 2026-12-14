@@ -140,7 +140,7 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .chk input{width:22px;height:22px}
 .btn{background:var(--acc);color:#111;border:0;border-radius:12px;padding:10px 16px;min-height:44px;font-weight:700;cursor:pointer}
 .btn.gh{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.btn:disabled{opacity:.5}#uGo:disabled{opacity:1;background:var(--card2);color:var(--acc);border:1px dashed var(--acc)}
+.btn:disabled{opacity:.5}.zh{position:absolute;left:8px;top:4px;font-size:12px;color:var(--acc);background:rgba(0,0,0,.6);padding:2px 8px;border-radius:8px;pointer-events:none}#uGo:disabled{opacity:1;background:var(--card2);color:var(--acc);border:1px dashed var(--acc)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .res{padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:center}
 .res img{width:24px;height:24px;border-radius:50%}
@@ -514,8 +514,8 @@ async function hist(i){
     try{const d=await nj('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(ys)+'?period1='+p1+'&period2='+now+'&interval='+iv+'&includePrePost=false');
       const r=d.chart.result[0],k=yK(r.meta.currency),q=r.indicators.quote[0]||{},ts=r.timestamp||[];
       const out=ts.map((t,x)=>({t:t*1000,o:q.open?.[x]*k,h:q.high?.[x]*k,l:q.low?.[x]*k,c:q.close?.[x]*k,v:q.volume?.[x]})).filter(x=>x.c>0&&isFinite(x.c));
-      const md=[...out.map(x=>x.c)].sort((a,b)=>a-b)[out.length>>1]||0;
-      const out2=out.filter(x=>x.c>md*0.5&&x.c<md*2).map(x=>{const o=x.o>0?x.o:x.c;return {...x,o,h:Math.max(x.h>0?x.h:x.c,o,x.c),l:Math.min(x.l>0?x.l:x.c,o,x.c)}});
+      /* vyřadit jen osamělé chybné body (skok tam a hned zpátky), ne skutečnou starou historii */
+      const out2=out.filter((x,k)=>{const a=out[k-1],b=out[k+1];if(!a||!b)return true;const lo=Math.min(a.c,b.c),hi=Math.max(a.c,b.c);return !(x.c>hi*2.5||x.c<lo/2.5)&&!(a&&b&&Math.abs(a.c/b.c-1)<0.3&&(x.c>hi*1.8||x.c<lo/1.8))}).map(x=>{const o=x.o>0?x.o:x.c;return {...x,o,h:Math.max(x.h>0?x.h:x.c,o,x.c),l:Math.min(x.l>0?x.l:x.c,o,x.c)}});
       out.length=0;out.push(...out2);
       if(out.length>1&&i.cg&&out.filter(x=>x.v>0).length<out.length*0.6){try{const days=rng==='MAX'?'max':Math.max(1,Math.ceil(span()/86400));
         const g=await j(`${cgBase}/coins/${encodeURIComponent(i.cg)}/market_chart?vs_currency=usd&days=${days}${cgQ()}`),tv=g.total_volumes||[];let z=0;
@@ -586,7 +586,7 @@ function renderDet(){const q=qOf(cur)||{};
   $('#detP').innerHTML=`<div class="dh"><button class="ib" id="dBack" aria-label="Zpět"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M20 12H5M11 5l-7 7 7 7"/></svg></button>
     <div class="dt"><div class="lg${cur.t==='metal'?' m-'+esc(cur.s):''}">${lg}</div><div><div class="sy">${esc(cur.s)}</div><div class="nm">${kChip(cur)} ${esc(cur.n)}</div></div></div>
     <button class="ib star ${cur.fav?'on':''}" id="dF" aria-label="Oblíbené"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"/></svg></button></div>
-  <div class="cfig"><svg id="ch"></svg><div class="cmsg" id="cMsg">Načítám graf…</div></div>
+  <div class="cfig"><svg id="ch"></svg><div class="cmsg" id="cMsg">Načítám graf…</div><div class="zh" id="zH" hidden>🔍 Přiblíženo · dvojklepnutím zpět</div></div>
   <div class="rng">${RNG.map(([n])=>`<button data-r="${n}" class="${n===rng?'on':''}">${n}</button>`).join('')}
 <button class="tg ${candle?'on':''}" id="cT" aria-label="Svíčkový graf" title="Svíčky"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v18M17 3v18"/><rect x="4.5" y="7" width="5" height="8" fill="currentColor"/><rect x="14.5" y="9" width="5" height="6"/></svg></button>
     <button class="tg" id="fsB" aria-label="Celá obrazovka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
@@ -604,8 +604,10 @@ function renderIv(){const e=$('#ivs');if(!e)return;
   if(!meta.iv){e.innerHTML=NAT?'':'<span class="sub">Volba intervalu funguje v aplikaci pro Android.</span>';return}
   e.innerHTML='<span class="sub">Interval:</span>'+ivOk().map(k=>`<button data-iv="${k}" class="${k===meta.iv?'on':''}">${IVL[k]}</button>`).join('');
 }
-async function loadChart(){const my=cur,key=rng+'|'+ivSel;$('#cMsg').hidden=false;$('#cMsg').textContent='Načítám graf…';$('#ch').innerHTML='';pts=[];
-  try{const r=await hist(cur);if(my!==cur||key!==rng+'|'+ivSel)return;pts=r.pts;meta=r;$('#cMsg').hidden=true;
+let ptsAll=[],zoomW=null;
+function zoomHint(){const e=$('#zH');if(e)e.hidden=!zoomW}
+async function loadChart(){const my=cur,key=rng+'|'+ivSel;$('#cMsg').hidden=false;$('#cMsg').textContent='Načítám graf…';$('#ch').innerHTML='';pts=[];ptsAll=[];zoomW=null;zoomHint();
+  try{const r=await hist(cur);if(my!==cur||key!==rng+'|'+ivSel)return;pts=r.pts;ptsAll=r.pts;meta=r;$('#cMsg').hidden=true;
     $('#dSrc').textContent='Data: '+r.src+'. Bezplatná data mají limity: 1 min jen za posledních 7 dní, 5 až 30 min za 60 dní, 1 h za 2 roky.'+(r.ohlc?'':' Svíčky a interval tady nejsou k dispozici.');
     renderIv();draw()}
   catch(e){pts=[];meta={};renderIv();$('#cMsg').textContent=e.message==='klic'?'Pro graf akcií a ETF ve webové verzi zadej Twelve Data klíč v Menu.':'Graf se nepodařilo načíst ('+e.message+').'}}
@@ -613,7 +615,7 @@ function draw(hi){const s=$('#ch');if(!s||pts.length<2)return;const w=s.clientWi
   const vH=meta.vol?Math.round(h*0.12):0,pb=22,pt=34,pl=4;let pr=4;const cB=h-pb-vH-(vH?8:0);
   const cv=x=>conv(x),useC=candle&&meta.ohlc;
   const hi_=pts.map(x=>cv(useC?(x.h??x.c):x.c)),lo_=pts.map(x=>cv(useC?(x.l??x.c):x.c));
-  let mn=Math.min(...lo_),mx=Math.max(...hi_);const pad=(mx-mn)*0.3||mx*0.01;mn-=pad;mx+=pad;
+  let mn=Math.min(...lo_),mx=Math.max(...hi_);const pad=(mx-mn)*0.3||mx*0.01;const mn0=mn;mn-=pad;mx+=pad;if(mn0>=0&&mn<0)mn=0;
   /* popisky osy vpravo ve vlastním pruhu, aby je nekřížila čára ani štítky Max/Min */
   const gl=[0,1,2,3].map(g=>mn+(mx-mn)*(g+0.5)/4),glt=gl.map(v=>fmt(v));pr=Math.ceil(Math.max(...glt.map(t=>t.length))*6.4)+10;
   const n=pts.length,t0=pts[0].t,t1=pts[n-1].t;
@@ -652,7 +654,17 @@ function draw(hi){const s=$('#ch');if(!s||pts.length<2)return;const w=s.clientWi
 }
 const ro=new ResizeObserver(()=>draw());ro.observe($('#det'));
 const hiAt=(s,e)=>{const r=s.getBoundingClientRect(),f=(e.clientX-r.left-4)/(r.width-8);return Math.max(0,Math.min(pts.length-1,Math.round(f*(pts.length-1))))};
-document.addEventListener('pointerdown',e=>{const s=$('#ch');if(!s||!s.contains(e.target)||pts.length<2)return;try{s.setPointerCapture(e.pointerId)}catch(x){}draw(hiAt(s,e))});
+/* přibližování dvěma prsty (roztažení = přiblížit, posun = posunout), dvojklepnutí = zpět na celé období */
+const zP=new Map();let zS=null,zTap=0;
+function zApply(a,b){const n=ptsAll.length;let w=Math.max(8,Math.min(n,Math.round(b-a)));a=Math.round(a);if(a<0)a=0;if(a+w>n)a=n-w;zoomW=w>=n?null:[a,a+w];pts=zoomW?ptsAll.slice(a,a+w):ptsAll;zoomHint();draw()}
+document.addEventListener('pointerdown',e=>{const s=$('#ch');if(!s||!s.contains(e.target)||ptsAll.length<2)return;zP.set(e.pointerId,e.clientX);
+  if(zP.size===2){const xs=[...zP.values()],r=s.getBoundingClientRect(),a=zoomW?zoomW[0]:0,b=zoomW?zoomW[1]:ptsAll.length;zS={d:Math.abs(xs[0]-xs[1])||1,m:(xs[0]+xs[1])/2,a,b,r}}
+  else if(zP.size===1){const t=Date.now();if(t-zTap<300&&zoomW){zoomW=null;pts=ptsAll;zoomHint();draw();zTap=0;return}zTap=t}},true);
+document.addEventListener('pointermove',e=>{if(!zS||!zP.has(e.pointerId))return;zP.set(e.pointerId,e.clientX);if(zP.size<2)return;e.stopImmediatePropagation();
+  const xs=[...zP.values()],d=Math.abs(xs[0]-xs[1])||1,m=(xs[0]+xs[1])/2,W0=zS.b-zS.a,W=W0*zS.d/d,f=(zS.m-zS.r.left)/zS.r.width,shift=(m-zS.m)/zS.r.width*W;
+  const a=zS.a+f*W0-f*W-shift;zApply(a,a+W)},true);
+const zEnd=e=>{zP.delete(e.pointerId);if(zP.size<2)zS=null};document.addEventListener('pointerup',zEnd,true);document.addEventListener('pointercancel',zEnd,true);
+document.addEventListener('pointerdown',e=>{const s=$('#ch');if(!s||!s.contains(e.target)||pts.length<2)return;if(zP.size>1)return;try{s.setPointerCapture(e.pointerId)}catch(x){}draw(hiAt(s,e))});
 document.addEventListener('pointermove',e=>{const s=$('#ch');if(!s||pts.length<2)return;const cap=s.hasPointerCapture?.(e.pointerId);if(!(s.contains(e.target)||cap))return;if(e.pointerType!=='mouse'&&!cap)return;draw(hiAt(s,e))});
 const endHi=e=>{const s=$('#ch');if(s&&(s.contains(e.target)||e.target===s))draw()};
 document.addEventListener('pointerup',endHi);document.addEventListener('pointercancel',endHi);
@@ -1090,6 +1102,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['68','14. 12. 2026',['Graf MAX: celá historie (dřív se staré ceny omylem vyřazovaly)','Přibližování grafu dvěma prsty, posun, dvojklepnutím zpět']],
  ['67','14. 12. 2026',['Aktualizace: během čekání je vidět odpočet a co dělat (Otevřít stažené)']],
  ['66','14. 12. 2026',['Portfolia v jedné rozbalovací složce s celkovou cenou','Oko u složky skryje celkovou cenu','Menší karty portfolií']],
  ['65','14. 12. 2026',['Widget: odpočet ⟳ už nepůjde do mínusu ani při spícím telefonu']],
