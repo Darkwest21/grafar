@@ -75,8 +75,10 @@ class GrafarWidget : AppWidgetProvider() {
             Data.prefs(c).edit().putLong("rfCool", until).commit()
             try {
                 val am = c.getSystemService(android.app.AlarmManager::class.java)
-                am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + COOL_MS + 300,
-                    PendingIntent.getBroadcast(c, 9, Intent(c, GrafarWidget::class.java).setAction(ACTION_COOL_END), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+                val pi = PendingIntent.getBroadcast(c, 9, Intent(c, GrafarWidget::class.java).setAction(ACTION_COOL_END), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                val at = android.os.SystemClock.elapsedRealtime() + COOL_MS + 100
+                try { am.setExactAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi) }
+                catch (e: SecurityException) { am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pi) }
             } catch (e: Exception) { }
             // přesný konec odpočtu přes plánovač úloh (bez zvláštního oprávnění)
             try {

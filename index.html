@@ -1292,6 +1292,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['88','15. 12. 2026',['Widget: odpočet ⟳ se ukončí přesným budíkem, aby nešel do mínusu']],
  ['87','15. 12. 2026',['Klepnutím na cenu v seznamu změníš měnu jen u té položky (žlutá tečka = vlastní měna), změna hlavní měny ji nepřepíše','Kapitalizace a objem zůstávají v dolarech','Součet „Moje portfolia“ má vlastní tlačítko měny']],
  ['86','14. 12. 2026',['Obnova cen v liště: po obnově se na tlačítku ukáže odpočet, kdy jde obnovit znovu']],
  ['85','14. 12. 2026',['Plán: chybějící podíl (např. FTSE 22 %) se doplní do 100 %, u karty plánu je vidět další nákup']],
