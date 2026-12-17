@@ -202,6 +202,12 @@ class GrafarWidget : AppWidgetProvider() {
             for ((ri, r) in res.rows.withIndex()) {
                 val row = RemoteViews(c.packageName, R.layout.widget_row)
                 row.setTextViewText(R.id.sym, r.s)
+                // klepnutí na logo nebo jméno otevře graf (detail) té položky v apce
+                val hit = PendingIntent.getActivity(c, 100 + ri,
+                    Intent(c, MainActivity::class.java).putExtra("open", "item:" + r.s).setData(android.net.Uri.parse("grafar://item/" + android.net.Uri.encode(r.s))).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                row.setOnClickPendingIntent(R.id.hit1, hit)
+                row.setOnClickPendingIntent(R.id.hit2, hit)
                 row.setTextViewText(R.id.name, r.name ?: "")
                 row.setViewVisibility(R.id.name, if (r.name.isNullOrBlank()) android.view.View.GONE else android.view.View.VISIBLE)
                 if (r.logo != null) {
