@@ -164,6 +164,7 @@ main{padding:0 14px 40px;max-width:760px;margin:0 auto}
 .btn.gh{background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .btn:disabled{opacity:.5}.imNo{color:var(--down)}.imBz{color:var(--acc)}.zh{position:absolute;left:8px;top:4px;font-size:12px;color:var(--acc);background:rgba(0,0,0,.6);padding:2px 8px;border-radius:8px;pointer-events:none}#uGo:disabled{opacity:1;background:var(--card2);color:var(--acc);border:1px dashed var(--acc)}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pinx{border:0;background:#30363d;color:#e6edf3;border-radius:50%;width:22px;height:22px;font-size:12px;margin-left:4px;cursor:pointer}
 .rplus{margin-left:6px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#F2B33D;color:#111;font-size:20px;font-weight:700;line-height:1;cursor:pointer;flex:none}
 .res{padding:10px 6px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:center}
 .res img{width:24px;height:24px;border-radius:50%}
@@ -585,7 +586,7 @@ async function hist(i){
   if(!d.values)throw new Error(d.message||'chyba');
   return {pts:d.values.map(v=>({t:new Date(v.datetime.replace(' ','T')).getTime(),o:+v.open,h:+v.high,l:+v.low,c:+v.close,v:+v.volume})).reverse(),ohlc:true,vol:true,iv:null,src:'Twelve Data'};
 }
-function openDet(id,pv){cur=pv||S.items.find(i=>i.id===id);if(!cur)return;L('detail '+cur.s);ivSel=null;renderDet();$('#det').classList.toggle('pv',!!pv);$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart();loadNews(cur)}
+function openDet(id,pv){cur=pv||S.items.find(i=>i.id===id);if(!cur)return;pinT=null;L('detail '+cur.s);ivSel=null;renderDet();$('#det').classList.toggle('pv',!!pv);$('#det').classList.add('on');document.body.style.overflow='hidden';loadChart();loadNews(cur)}
 function closeDet(){$('#det').classList.remove('on','fs','pv');document.body.style.overflow='';if(S.detW){S.detW=false;renderWset();$('#wset').classList.add('on');const y=S.wScr||0;requestAnimationFrame(()=>{$('#wset .pane').scrollTop=y})}}
 /* cenové alarmy */
 const WL={h:'hodinu',d:'den',w:'týden',m:'měsíc',y:'rok'};let nK='p',nItem=null;
@@ -709,8 +710,14 @@ function draw(hi){const s=$('#ch');if(!s||pts.length<2)return;const w=s.clientWi
     else $('#dH').innerHTML=`<span class="${cls(ch(P.c))}">${pct(ch(P.c))}</span> oproti začátku grafu (${esc(fmt(cv(pts[0].c)))})`;
     $('#dP').textContent=fmt(cv(P.c))}
   else{const q=qOf(cur)||{};$('#dP').textContent=fmt(q.p!=null?conv(q.p):cv(pts[n-1].c));$('#dH').innerHTML=`<span class="${up?'up':'down'}">${pct(ch(pts[n-1].c))}</span> za zvolené období${meta.iv?' · interval '+IVL[meta.iv]:''}`}
+  if(pinT!=null&&pinT>=pts[0].t&&pinT<=pts[n-1].t){let pk=0,bd=1e18;pts.forEach((x,k)=>{const d=Math.abs(x.t-pinT);if(d<bd){bd=d;pk=k}});
+    const px=X(pk),PP=pts[pk],e=(hi!=null&&!pinDrag)?hi:n-1,E=pts[e],a=cv(PP.c),b2=cv(E.c),df=b2-a,pc=(E.c/PP.c-1)*100;
+    o+=`<line x1="${px}" x2="${px}" y1="${pt-6}" y2="${h-pb}" stroke="#F2B33D" stroke-dasharray="4 4"/><circle cx="${px}" cy="${Y(a)}" r="6" fill="#F2B33D" stroke="#000" stroke-width="2"/><text x="${px-8}" y="${pt-10}" font-size="18">📍</text>`;
+    const dt=new Date(PP.t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:sp>300*86400?'numeric':undefined,hour:sp<=60*86400?'2-digit':undefined,minute:sp<=60*86400?'2-digit':undefined});
+    $('#dH').innerHTML=`📍 od ${esc(dt)} (${esc(fmt(a))}) ${hi!=null&&!pinDrag?'do prstu':'do dneška'}: <span class="${cls(pc)}">${df>=0?'+':'−'}${esc(fmt(Math.abs(df)))} (${pct(pc)})</span> <button id="pinX" class="pinx" aria-label="Zrušit špendlík">✕</button>`}
   s.innerHTML=o;
 }
+let pinT=null,pinDrag=false;
 const ro=new ResizeObserver(()=>draw());ro.observe($('#det'));
 const hiAt=(s,e)=>{const r=s.getBoundingClientRect(),f=(e.clientX-r.left-4)/(r.width-8);return Math.max(0,Math.min(pts.length-1,Math.round(f*(pts.length-1))))};
 /* přibližování dvěma prsty (roztažení = přiblížit, posun = posunout), dvojklepnutí = zpět na celé období */
@@ -723,6 +730,16 @@ document.addEventListener('pointermove',e=>{if(!zS||!zP.has(e.pointerId))return;
   const xs=[...zP.values()],d=Math.abs(xs[0]-xs[1])||1,m=(xs[0]+xs[1])/2,W0=zS.b-zS.a,W=W0*zS.d/d,f=(zS.m-zS.r.left)/zS.r.width,shift=(m-zS.m)/zS.r.width*W;
   const a=zS.a+f*W0-f*W-shift;zApply(a,a+W)},true);
 const zEnd=e=>{zP.delete(e.pointerId);if(zP.size<2)zS=null};document.addEventListener('pointerup',zEnd,true);document.addEventListener('pointercancel',zEnd,true);
+let pinTm=null,pinS=null;
+document.addEventListener('pointerdown',e=>{const s=$('#ch');if(!s||!s.contains(e.target)||pts.length<2||zP.size>1)return;
+  pinS={x:e.clientX,y:e.clientY};clearTimeout(pinTm);
+  if(pinT!=null){const r=s.getBoundingClientRect(),n=pts.length;let pk=-1,bd=1e18;pts.forEach((x,k)=>{const d=Math.abs(x.t-pinT);if(d<bd){bd=d;pk=k}});const px=r.left+4+(pk/(n-1))*(r.width-8-0);if(pk>=0&&Math.abs(e.clientX-px)<26&&pinT>=pts[0].t&&pinT<=pts[n-1].t){pinDrag=true;return}}
+  pinTm=setTimeout(()=>{if(!pinS||zP.size>1)return;pinT=pts[hiAt(s,{clientX:pinS.x})].t;pinDrag=true;try{navigator.vibrate&&navigator.vibrate(30)}catch(x){}draw(hiAt(s,{clientX:pinS.x}))},450)},true);
+document.addEventListener('pointermove',e=>{const s=$('#ch');if(!s||pts.length<2)return;if(pinS&&!pinDrag&&(Math.abs(e.clientX-pinS.x)>9||Math.abs(e.clientY-pinS.y)>9)){clearTimeout(pinTm);pinS=null}
+  if(pinDrag&&(s.hasPointerCapture?.(e.pointerId)||s.contains(e.target))){pinT=pts[hiAt(s,e)].t}},true);
+const pinEnd=()=>{clearTimeout(pinTm);pinS=null;if(pinDrag){pinDrag=false;draw()}};
+document.addEventListener('pointerup',pinEnd,true);document.addEventListener('pointercancel',pinEnd,true);
+document.addEventListener('pointerdown',e=>{if(e.target.id==='pinX'){pinT=null;pinDrag=false;draw();e.stopPropagation()}},true);
 document.addEventListener('pointerdown',e=>{const s=$('#ch');if(!s||!s.contains(e.target)||pts.length<2)return;if(zP.size>1)return;try{s.setPointerCapture(e.pointerId)}catch(x){}draw(hiAt(s,e))});
 document.addEventListener('pointermove',e=>{const s=$('#ch');if(!s||pts.length<2)return;const cap=s.hasPointerCapture?.(e.pointerId);if(!(s.contains(e.target)||cap))return;if(e.pointerType!=='mouse'&&!cap)return;draw(hiAt(s,e))});
 const endHi=e=>{const s=$('#ch');if(s&&(s.contains(e.target)||e.target===s))draw()};
@@ -1295,6 +1312,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['91','19. 12. 2026',['Graf: podrž prst na grafu a položíš 📍 špendlík; přetáhneš ho a vidíš změnu v částce i v % od špendlíku (do dneška, nebo do prstu při posouvání)']],
  ['90','19. 12. 2026',['Hledání: klepnutí na výsledek otevře graf bez přidání, přidá až tlačítko ＋']],
  ['89','17. 12. 2026',['Widget: klepnutí na logo nebo jméno otevře graf té položky']],
  ['88','15. 12. 2026',['Widget: odpočet ⟳ se ukončí přesným budíkem, aby nešel do mínusu']],
