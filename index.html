@@ -242,16 +242,17 @@ h1,h2,h3{font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif}
   <div class="fld"><label for="kCG">CoinGecko Demo klíč (nepovinné)</label><input id="kCG" autocomplete="off"></div>
   <div class="fld"><label for="rf">Automatická obnova cen</label>
     <select id="rf"><option value="0">Vypnuto</option><option value="60">Každou minutu</option><option value="300">Každých 5 minut</option></select></div>
+  <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat nové verze automaticky (nejvýš 2× denně, pár kB)</label>
   <p class="sub">Zlato a stříbro bez placeného zdroje = tokeny PAXG a KAG, cenu kovu kopírují jen přibližně.</p>
   </div></section>
   <div class="acts"><button class="btn" id="saveS">Uložit</button><button class="btn gh" data-close>Zavřít</button></div>
-  <section class="acc" data-acc="upd"><button class="acch" type="button" data-acch="upd"><span><b>Aktualizace</b><span class="dot2" id="accUpdDot" hidden></span><br><span class="sub" id="acs_upd">Kontrola nové verze</span></span><span class="chev">▾</span></button><div class="accb">
+  <div hidden><section class="acc" data-acc="upd"><button class="acch" type="button" data-acch="upd"><span><b>Aktualizace</b><span class="dot2" id="accUpdDot" hidden></span><br><span class="sub" id="acs_upd">Kontrola nové verze</span></span><span class="chev">▾</span></button><div class="accb">
   <p class="sub" id="uInfo">Nové verze aplikace se stahují z GitHubu, bez účtu a bez serveru.</p>
-  <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
-  <div class="grp" id="uBox" hidden><b id="uT"></b><p class="sub" id="uH"></p><div class="acts"><button class="btn" id="uOne">Zkontrolovat aktualizaci</button><button class="btn gh" id="uLater" type="button">Později</button></div></div><div hidden><button id="uGo" data-upgo hidden></button><button id="uChk"></button><button id="uDl" hidden></button></div>
+  
+  <div class="grp" id="uBox" hidden><b id="uT"></b><p class="sub" id="uH"></p><div class="acts"><button class="btn gh" id="uLater" type="button">Později</button></div></div><div hidden><button id="uGo" data-upgo hidden></button><button id="uChk"></button><button id="uDl" hidden></button></div>
   <p class="sub" id="uMsg"></p>
-  </div></section>
-  <div class="verf"><span><span id="verT">Grafář</span> <button class="ci" id="upc" aria-label="Zkontrolovat aktualizaci" title="Zkontrolovat aktualizaci" style="border:0;background:transparent;width:34px;height:34px;padding:0;color:var(--ink)"><svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round"><path d="M78 42A29 29 0 0 0 26 33"/><path d="M24 18L25 35L41 32"/><path d="M22 58A29 29 0 0 0 74 67"/><path d="M76 82L75 65L59 68"/></svg></button> <button class="ci" id="clB" aria-label="Co je nového" title="Co je nového">i</button></span></div>
+  </div></section></div>
+  <div class="verf"><span><span id="verT">Grafář</span> <button class="ci" id="upc" aria-label="Zkontrolovat aktualizaci" title="Zkontrolovat aktualizaci" style="border:0;background:transparent;width:34px;height:34px;padding:0;color:var(--ink)"><svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round"><path d="M78 42A29 29 0 0 0 26 33"/><path d="M24 18L25 35L41 32"/><path d="M22 58A29 29 0 0 0 74 67"/><path d="M76 82L75 65L59 68"/></svg></button> <button class="ci" id="clB" aria-label="Co je nového" title="Co je nového">i</button></span><button class="btn" id="uOne" hidden style="padding:6px 10px;min-height:0">Aktualizovat</button></div>
 </div></div>
 <div class="sheet" id="cl"><div class="pane">
   <h2>Co je nového</h2>
@@ -555,8 +556,8 @@ function renderUpd(){
 }
 /* jedno tlačítko: zkontrolovat → stáhnout a nainstalovat → instalovat (otevřít stažené) */
 function updOne(){const b=$('#uOne');if(!b)return;const nw=updNew(),skip=nw&&localStorage.getItem('updSkip')===String(S.upd?.n),box=$('#uBox');const ad=$('#accUpdDot');if(ad)ad.hidden=!nw;const as=$('#acs_upd');if(as)as.textContent=nw?'Je k dispozici nová verze '+S.upd.n:S.chkBusy?'Kontroluji…':'Kontrola nové verze';if(box){box.hidden=!nw||skip;$('#uT').textContent=nw?'Je k dispozici nová verze '+S.upd.n:'';$('#uH').textContent=nw?'Stáhne se z GitHubu'+(S.upd?.sz?' (asi '+(S.upd.sz/1048576).toFixed(0)+' MB)':'')+'. Pak ho otevři a dej Aktualizovat, seznam a nastavení zůstanou.':'';const ui=$('#uInfo');if(ui&&APP){ui.textContent=!nw&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild()+'.':S.chkBusy?'⏳ Kontroluji…':'Nové verze se stahují z GitHubu. Hned zkontrolovat: šipky u čísla verze dole.'}const uc=$('#upc');if(uc)uc.style.opacity=S.chkBusy?.4:1}const dl=nw&&S.updDl===S.upd?.n,left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;
-  b.disabled=!!S.chkBusy&&!nw;b.className='btn'+(nw?'':' gh');
-  b.textContent=S.chkBusy&&!nw?'⏳ Kontroluji…':!nw?(APP&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild():'🔄 Zkontrolovat aktualizaci'):dl||left>0?'📦 Nainstalovat (otevře Stažené)':'Stáhnout a aktualizovat'+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(0)+' MB)':'');
+  b.hidden=!nw;b.disabled=false;b.className='btn';
+  b.textContent=S.chkBusy&&!nw?'⏳ Kontroluji…':!nw?(APP&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild():'🔄 Zkontrolovat aktualizaci'):dl||left>0?'📦 Nainstalovat':'⬇ Aktualizovat';
   b.dataset.st=!nw?'chk':dl||left>0?'inst':'dl';clearTimeout(S.uOneT);if(!nw&&S.upd&&Date.now()-S.upd.t<60000)S.uOneT=setTimeout(updOne,60000-(Date.now()-S.upd.t)+200)}
 document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('[data-acch]');if(!h)return;const a=h.parentElement,was=a.classList.contains('open');document.querySelectorAll('#set .acc.open').forEach(x=>x.classList.remove('open'));if(!was){a.classList.add('open');setTimeout(()=>a.scrollIntoView({block:'nearest',behavior:'smooth'}),50)}});
 $('#uLater').onclick=()=>{try{localStorage.setItem('updSkip',String(S.upd?.n))}catch(e){}updOne()};
@@ -567,7 +568,7 @@ function doUpdate(){if(!S.upd)return;if(S.updT&&Date.now()-S.updT<60000){toast('
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
 function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);if(/^(Máš nejnovější|Kontroluji|Je k dispozici)/.test(t)){['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=''});updOne();return}if(/^Staženo/.test(t)&&S.upd){S.updDl=S.upd.n;updOne()}['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;
-function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<20*3600000)return;checkUpdate().then(render).catch(()=>{})}
+function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<12*3600000)return;checkUpdate().then(render).catch(()=>{})}
 
 /* detail + chart */
 const RNG=[['1H',3600],['1D',86400],['7D',7*86400],['1M',30*86400],['6M',182*86400],['1Y',365*86400],['3Y',3*365*86400],['MAX',0]];
@@ -1343,6 +1344,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['100','22. 12. 2026',['Menu: řádek Aktualizace zmizel, při nové verzi je tlačítko „Aktualizovat“ přímo dole vedle čísla verze; automatická kontrola nejvýš 2× denně']],
  ['99','22. 12. 2026',['Menu: Aktualizace jsou úplně dole nad číslem verze, jako v Receptáři']],
  ['98','21. 12. 2026',['Menu: čtyři rozbalovací řádky (Aktualizace, Widget, Záloha, Obnova a klíče). Klepnutím se rozbalí a ostatní se zasunou, znovu klepnutí ho zasune']],
  ['97','21. 12. 2026',['Ikona: nálepka se naklání doprava jako čepice v Receptáři']],
