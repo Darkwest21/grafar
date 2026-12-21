@@ -656,7 +656,7 @@ function renderDet(){const q=qOf(cur)||{};
     <button class="tg" id="fsB" aria-label="Celá obrazovka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <div class="ivs" id="ivs"></div>
   <div class="pinbar" id="pinB"></div>
-  <div class="pinamt"><label for="pinAmt">Moje částka</label><input id="pinAmt" inputmode="decimal" placeholder="např. 10000" value="${esc(localStorage.getItem('pinAmt')||'')}"><span>${esc(S.cur)}</span></div>
+  <div class="pinamt"><label for="pinAmt">Moje částka</label><input id="pinAmt" inputmode="decimal" placeholder="např. 10000" value="${esc(localStorage.getItem('pinAmt')||'')}"><button class="pinbtn gh" id="pinCurB" type="button" aria-label="Změnit měnu částky">${esc(pinCur())}</button></div>
   <p class="sub ivx">Období nahoře (1H až MAX) = jak daleko do minulosti graf sahá. Interval = po jak dlouhé době je jeden bod nebo svíčka. Třeba 1D s intervalem 5 min je 288 bodů za poslední den.</p>
   <div class="dp"><div><div class="tot" id="dP">${fmt(q.p!=null?conv(q.p):NaN)}</div><div class="sub" id="dH">&nbsp;</div></div><div class="mt">${ch}</div></div>
   ${cur._pv?'':`<h3 style="margin:18px 0 6px">🔔 Cenové alarmy</h3>
@@ -720,7 +720,7 @@ function draw(hi){const s=$('#ch');if(!s||pts.length<2)return;const w=s.clientWi
     ia=t=>{let k=0,bd=1e18;ptsAll.forEach((x,q)=>{const d=Math.abs(x.t-t);if(d<bd){bd=d;k=q}});return k},
     dtf=t=>new Date(t).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',year:sp>300*86400?'numeric':undefined,hour:sp<=60*86400?'2-digit':undefined,minute:sp<=60*86400?'2-digit':undefined});
     pins.forEach((t,q)=>{if(t==null||t<pts[0].t||t>pts[n-1].t)return;const k=ix(t),px=X(k),py=Y(cv(pts[k].c));
-      o+=`<line x1="${px}" x2="${px}" y1="${pt-2}" y2="${h-pb}" stroke="${PC[q]}" stroke-dasharray="4 4"/><circle cx="${px}" cy="${py}" r="6" fill="${PC[q]}" stroke="#000" stroke-width="2"/><circle cx="${px}" cy="${pt-12}" r="11" fill="${PC[q]}" stroke="#000" stroke-width="2"/><text x="${px}" y="${pt-7.5}" text-anchor="middle" fill="#111" font-size="13" font-weight="800">${q+1}</text>`});
+      o+=`<line x1="${px}" x2="${px}" y1="${pt+19}" y2="${h-pb}" stroke="${PC[q]}" stroke-dasharray="4 4"/><circle cx="${px}" cy="${py}" r="6" fill="${PC[q]}" stroke="#000" stroke-width="2"/><circle cx="${px}" cy="${pt+8}" r="11" fill="${PC[q]}" stroke="#000" stroke-width="2"/><text x="${px}" y="${pt+12.5}" text-anchor="middle" fill="#111" font-size="13" font-weight="800">${q+1}</text>`});
     const A=pins[0],B=pins[1],pb2=$('#pinB');
     if(pb2)pb2.innerHTML=`<button class="pinbtn${A!=null?' on':''}" data-pin="0">📍 Špendlík 1</button><button class="pinbtn p2${B!=null?' on':''}" data-pin="1">📍 Špendlík 2</button>${A!=null||B!=null?'<button class="pinbtn gh" data-pinx="1" aria-label="Zrušit špendlíky">✕</button>':''}`;
     if(A!=null&&B!=null){const a=ptsAll[ia(A)],b=ptsAll[ia(B)],va=cv(a.c),vb=cv(b.c),df=vb-va,pc=(b.c/a.c-1)*100;
@@ -730,7 +730,9 @@ function draw(hi){const s=$('#ch');if(!s||pts.length<2)return;const w=s.clientWi
   s.innerHTML=o;
 }
 let pins=[null,null],pinDrag=0;
-const amtTxt=pc=>{const a=parseFloat(String(($('#pinAmt')||{}).value||'').replace(/\s/g,'').replace(',','.'));if(!(a>0))return '';const g=a*pc/100;return `<br>Z ${esc(fmt(a))} by bylo <b>${esc(fmt(a+g))}</b> · <span class="${cls(pc)}">${g>=0?'+':'−'}${esc(fmt(Math.abs(g)))}</span>`};
+const pinCur=()=>{const c=localStorage.getItem('pinCur');return c&&S.rates[c]?c:S.cur};
+document.addEventListener('pointerdown',e=>{if(e.target.id!=='pinCurB')return;e.preventDefault();const l=WCUR.filter(c=>S.rates[c]),c=pinCur(),n=l[(l.indexOf(c)+1)%l.length]||c;try{localStorage.setItem('pinCur',n)}catch(x){}e.target.textContent=n;draw()});
+const amtTxt=pc=>{const a=parseFloat(String(($('#pinAmt')||{}).value||'').replace(/\s/g,'').replace(',','.'));if(!(a>0))return '';const g=a*pc/100;return `<br>Z ${esc(fmt(a,pinCur()))} by bylo <b>${esc(fmt(a+g,pinCur()))}</b> · <span class="${cls(pc)}">${g>=0?'+':'−'}${esc(fmt(Math.abs(g),pinCur()))}</span>`};
 document.addEventListener('input',e=>{if(e.target.id==='pinAmt'){try{localStorage.setItem('pinAmt',e.target.value)}catch(x){}draw()}});
 const ro=new ResizeObserver(()=>draw());ro.observe($('#det'));
 let chG={pl:4,pr:4};
@@ -1327,6 +1329,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['94','21. 12. 2026',['Špendlíky: kolečka už nezakrývají cenu nahoře, měnu u „Moje částka“ přepneš klepnutím (CZK, EUR, USD…)']],
  ['93','20. 12. 2026',['Špendlíky: opraveno přetahování druhého špendlíku (i posouvání prstem po grafu), pole „Moje částka“ ukáže, kolik by z ní bylo mezi špendlíky']],
  ['92','20. 12. 2026',['Graf: tlačítka 📍 Špendlík 1 a 2; změna v částce i v % se počítá mezi nimi (s jedním špendlíkem do dneška), špendlíky jdou přetáhnout, čísla jsou vycentrovaná nad čarou']],
  ['91','19. 12. 2026',['Graf: podrž prst na grafu a položíš 📍 špendlík; přetáhneš ho a vidíš změnu v částce i v % od špendlíku (do dneška, nebo do prstu při posouvání)']],
