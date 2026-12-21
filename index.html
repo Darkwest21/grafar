@@ -1333,6 +1333,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['97','21. 12. 2026',['Ikona: nálepka se naklání doprava jako čepice v Receptáři']],
  ['96','21. 12. 2026',['Větší ikona; aktualizace vypadají jako v Receptáři: karta „Je k dispozici nová verze“ s tlačítky Stáhnout a aktualizovat / Později, kontrola šipkami u čísla verze dole']],
  ['95','21. 12. 2026',['Nový vzhled ve stylu Receptáře: ikona (krémová nálepka s grafem na tmavě zeleném pozadí), nadpisy patkovým písmem a mátová zelená místo žluté']],
  ['94','21. 12. 2026',['Špendlíky: kolečka už nezakrývají cenu nahoře, měnu u „Moje částka“ přepneš klepnutím (CZK, EUR, USD…)']],
