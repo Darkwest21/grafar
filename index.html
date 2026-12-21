@@ -225,12 +225,7 @@ h1,h2,h3{font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif}
 </div></div>
 <div class="sheet" id="set"><div class="pane">
   <h2>Menu <button class="ib" id="repB" aria-label="Nahlásit problém" title="Nahlásit problém"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></button></h2>
-  <section class="acc" data-acc="upd"><button class="acch" type="button" data-acch="upd"><span><b>Aktualizace</b><span class="dot2" id="accUpdDot" hidden></span><br><span class="sub" id="acs_upd">Kontrola nové verze</span></span><span class="chev">▾</span></button><div class="accb">
-  <p class="sub" id="uInfo">Nové verze aplikace se stahují z GitHubu, bez účtu a bez serveru.</p>
-  <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
-  <div class="grp" id="uBox" hidden><b id="uT"></b><p class="sub" id="uH"></p><div class="acts"><button class="btn" id="uOne">Zkontrolovat aktualizaci</button><button class="btn gh" id="uLater" type="button">Později</button></div></div><div hidden><button id="uGo" data-upgo hidden></button><button id="uChk"></button><button id="uDl" hidden></button></div>
-  <p class="sub" id="uMsg"></p>
-  </div></section>
+  
   <section class="acc" data-acc="wid"><button class="acch" type="button" data-acch="wid"><span><b>Widget na plochu</b><br><span class="sub" id="acs_wid">Přidat na plochu a nastavení</span></span><span class="chev">▾</span></button><div class="accb">
   <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button><button class="btn gh" id="wsetB">⚙ Nastavení widgetu</button></div>
   <p class="sub" id="apkL">Stáhni si <a href="https://github.com/Darkwest21/grafar/releases/latest/download/grafar.apk">aplikaci Grafář pro Android (APK)</a> a v ní klepni na „Přidat widget na plochu“.</p>
@@ -250,6 +245,12 @@ h1,h2,h3{font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif}
   <p class="sub">Zlato a stříbro bez placeného zdroje = tokeny PAXG a KAG, cenu kovu kopírují jen přibližně.</p>
   </div></section>
   <div class="acts"><button class="btn" id="saveS">Uložit</button><button class="btn gh" data-close>Zavřít</button></div>
+  <section class="acc" data-acc="upd"><button class="acch" type="button" data-acch="upd"><span><b>Aktualizace</b><span class="dot2" id="accUpdDot" hidden></span><br><span class="sub" id="acs_upd">Kontrola nové verze</span></span><span class="chev">▾</span></button><div class="accb">
+  <p class="sub" id="uInfo">Nové verze aplikace se stahují z GitHubu, bez účtu a bez serveru.</p>
+  <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
+  <div class="grp" id="uBox" hidden><b id="uT"></b><p class="sub" id="uH"></p><div class="acts"><button class="btn" id="uOne">Zkontrolovat aktualizaci</button><button class="btn gh" id="uLater" type="button">Později</button></div></div><div hidden><button id="uGo" data-upgo hidden></button><button id="uChk"></button><button id="uDl" hidden></button></div>
+  <p class="sub" id="uMsg"></p>
+  </div></section>
   <div class="verf"><span><span id="verT">Grafář</span> <button class="ci" id="upc" aria-label="Zkontrolovat aktualizaci" title="Zkontrolovat aktualizaci" style="border:0;background:transparent;width:34px;height:34px;padding:0;color:var(--ink)"><svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round"><path d="M78 42A29 29 0 0 0 26 33"/><path d="M24 18L25 35L41 32"/><path d="M22 58A29 29 0 0 0 74 67"/><path d="M76 82L75 65L59 68"/></svg></button> <button class="ci" id="clB" aria-label="Co je nového" title="Co je nového">i</button></span></div>
 </div></div>
 <div class="sheet" id="cl"><div class="pane">
@@ -1342,6 +1343,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['99','22. 12. 2026',['Menu: Aktualizace jsou úplně dole nad číslem verze, jako v Receptáři']],
  ['98','21. 12. 2026',['Menu: čtyři rozbalovací řádky (Aktualizace, Widget, Záloha, Obnova a klíče). Klepnutím se rozbalí a ostatní se zasunou, znovu klepnutí ho zasune']],
  ['97','21. 12. 2026',['Ikona: nálepka se naklání doprava jako čepice v Receptáři']],
  ['96','21. 12. 2026',['Větší ikona; aktualizace vypadají jako v Receptáři: karta „Je k dispozici nová verze“ s tlačítky Stáhnout a aktualizovat / Později, kontrola šipkami u čísla verze dole']],
