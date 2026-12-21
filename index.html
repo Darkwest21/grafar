@@ -182,6 +182,10 @@ body.w .wh{display:flex}
 body.wIn>*{animation:wIn .38s cubic-bezier(.2,.8,.2,1) both}@keyframes wIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 h1,h2,h3{font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif}
 .grp{border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0;background:#111418}.grp .sub{margin:4px 0 10px}
+.acc{background:#111418;border:1px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden}.acc.open{border-color:#8fc4a6}
+.acch{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:0;color:var(--ink);text-align:left;padding:12px 14px;min-height:56px;border-radius:0;font:inherit;cursor:pointer}
+.acch b{font:700 16px Georgia,serif}.acch .sub{margin:2px 0 0;font-size:12px}.acch .chev{color:var(--mut);transition:transform .2s}.acc.open .chev{transform:rotate(180deg)}
+.accb{display:none;padding:0 14px 12px}.acc.open .accb{display:block}.dot2{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8fc4a6;margin-left:8px}
 </style>
 </head>
 <body>
@@ -221,26 +225,30 @@ h1,h2,h3{font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif}
 </div></div>
 <div class="sheet" id="set"><div class="pane">
   <h2>Menu <button class="ib" id="repB" aria-label="Nahlásit problém" title="Nahlásit problém"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg></button></h2>
-  <h3>Aktualizace</h3>
+  <section class="acc" data-acc="upd"><button class="acch" type="button" data-acch="upd"><span><b>Aktualizace</b><span class="dot2" id="accUpdDot" hidden></span><br><span class="sub" id="acs_upd">Kontrola nové verze</span></span><span class="chev">▾</span></button><div class="accb">
   <p class="sub" id="uInfo">Nové verze aplikace se stahují z GitHubu, bez účtu a bez serveru.</p>
   <label class="chk"><input type="checkbox" id="uAuto"> Kontrolovat automaticky (jednou denně, pár kB)</label>
   <div class="grp" id="uBox" hidden><b id="uT"></b><p class="sub" id="uH"></p><div class="acts"><button class="btn" id="uOne">Zkontrolovat aktualizaci</button><button class="btn gh" id="uLater" type="button">Později</button></div></div><div hidden><button id="uGo" data-upgo hidden></button><button id="uChk"></button><button id="uDl" hidden></button></div>
   <p class="sub" id="uMsg"></p>
-  <h3>Widget na plochu</h3>
+  </div></section>
+  <section class="acc" data-acc="wid"><button class="acch" type="button" data-acch="wid"><span><b>Widget na plochu</b><br><span class="sub" id="acs_wid">Přidat na plochu a nastavení</span></span><span class="chev">▾</span></button><div class="accb">
   <div class="acts" id="appW" hidden><button class="btn" id="pinW">Přidat widget na plochu</button><button class="btn gh" id="wsetB">⚙ Nastavení widgetu</button></div>
   <p class="sub" id="apkL">Stáhni si <a href="https://github.com/Darkwest21/grafar/releases/latest/download/grafar.apk">aplikaci Grafář pro Android (APK)</a> a v ní klepni na „Přidat widget na plochu“.</p>
   <p class="sub">Co a v jakém pořadí widget ukáže, nastavíš v Nastavení widgetu (nebo ozubeným kolečkem přímo ve widgetu).</p>
-  <h3>Záloha</h3>
+  </div></section>
+  <section class="acc" data-acc="bk"><button class="acch" type="button" data-acch="bk"><span><b>Záloha</b><br><span class="sub" id="acs_bk">Uložit a obnovit data</span></span><span class="chev">▾</span></button><div class="accb">
   <p class="sub">Uloží seznam, portfolia, alarmy, nastavení widgetu a další volby do souboru ve Stažených. Obnovení ze souboru přepíše současná data.</p>
   <label class="chk"><input type="checkbox" id="bkK"> Přidat i API klíče (Twelve Data, CoinGecko)</label>
   <div class="acts"><button class="btn" id="bkS">💾 Uložit zálohu</button><button class="btn gh" id="bkR">📂 Obnovit ze zálohy</button></div>
   <p class="sub" id="bkM"></p>
-  <h3>Klíče a obnova</h3>
+  </div></section>
+  <section class="acc" data-acc="set"><button class="acch" type="button" data-acch="set"><span><b>Obnova cen a klíče</b><br><span class="sub" id="acs_set">Automatická obnova, API klíče</span></span><span class="chev">▾</span></button><div class="accb">
   <div class="fld"><label for="kTD">Twelve Data API klíč: v aplikaci pro Android není potřeba (akcie bere z Yahoo Finance). Jen pro webovou verzi, zdarma na twelvedata.com.</label><input id="kTD" autocomplete="off"></div>
   <div class="fld"><label for="kCG">CoinGecko Demo klíč (nepovinné)</label><input id="kCG" autocomplete="off"></div>
   <div class="fld"><label for="rf">Automatická obnova cen</label>
     <select id="rf"><option value="0">Vypnuto</option><option value="60">Každou minutu</option><option value="300">Každých 5 minut</option></select></div>
   <p class="sub">Zlato a stříbro bez placeného zdroje = tokeny PAXG a KAG, cenu kovu kopírují jen přibližně.</p>
+  </div></section>
   <div class="acts"><button class="btn" id="saveS">Uložit</button><button class="btn gh" data-close>Zavřít</button></div>
   <div class="verf"><span><span id="verT">Grafář</span> <button class="ci" id="upc" aria-label="Zkontrolovat aktualizaci" title="Zkontrolovat aktualizaci" style="border:0;background:transparent;width:34px;height:34px;padding:0;color:var(--ink)"><svg viewBox="0 0 100 100" width="26" height="26" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:7;stroke-linecap:round;stroke-linejoin:round"><path d="M78 42A29 29 0 0 0 26 33"/><path d="M24 18L25 35L41 32"/><path d="M22 58A29 29 0 0 0 74 67"/><path d="M76 82L75 65L59 68"/></svg></button> <button class="ci" id="clB" aria-label="Co je nového" title="Co je nového">i</button></span></div>
 </div></div>
@@ -545,10 +553,11 @@ function renderUpd(){
 
 }
 /* jedno tlačítko: zkontrolovat → stáhnout a nainstalovat → instalovat (otevřít stažené) */
-function updOne(){const b=$('#uOne');if(!b)return;const nw=updNew(),skip=nw&&localStorage.getItem('updSkip')===String(S.upd?.n),box=$('#uBox');if(box){box.hidden=!nw||skip;$('#uT').textContent=nw?'Je k dispozici nová verze '+S.upd.n:'';$('#uH').textContent=nw?'Stáhne se z GitHubu'+(S.upd?.sz?' (asi '+(S.upd.sz/1048576).toFixed(0)+' MB)':'')+'. Pak ho otevři a dej Aktualizovat, seznam a nastavení zůstanou.':'';const ui=$('#uInfo');if(ui&&APP){ui.textContent=!nw&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild()+'.':S.chkBusy?'⏳ Kontroluji…':'Nové verze se stahují z GitHubu. Hned zkontrolovat: šipky u čísla verze dole.'}const uc=$('#upc');if(uc)uc.style.opacity=S.chkBusy?.4:1}const dl=nw&&S.updDl===S.upd?.n,left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;
+function updOne(){const b=$('#uOne');if(!b)return;const nw=updNew(),skip=nw&&localStorage.getItem('updSkip')===String(S.upd?.n),box=$('#uBox');const ad=$('#accUpdDot');if(ad)ad.hidden=!nw;const as=$('#acs_upd');if(as)as.textContent=nw?'Je k dispozici nová verze '+S.upd.n:S.chkBusy?'Kontroluji…':'Kontrola nové verze';if(box){box.hidden=!nw||skip;$('#uT').textContent=nw?'Je k dispozici nová verze '+S.upd.n:'';$('#uH').textContent=nw?'Stáhne se z GitHubu'+(S.upd?.sz?' (asi '+(S.upd.sz/1048576).toFixed(0)+' MB)':'')+'. Pak ho otevři a dej Aktualizovat, seznam a nastavení zůstanou.':'';const ui=$('#uInfo');if(ui&&APP){ui.textContent=!nw&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild()+'.':S.chkBusy?'⏳ Kontroluji…':'Nové verze se stahují z GitHubu. Hned zkontrolovat: šipky u čísla verze dole.'}const uc=$('#upc');if(uc)uc.style.opacity=S.chkBusy?.4:1}const dl=nw&&S.updDl===S.upd?.n,left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;
   b.disabled=!!S.chkBusy&&!nw;b.className='btn'+(nw?'':' gh');
   b.textContent=S.chkBusy&&!nw?'⏳ Kontroluji…':!nw?(APP&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild():'🔄 Zkontrolovat aktualizaci'):dl||left>0?'📦 Nainstalovat (otevře Stažené)':'Stáhnout a aktualizovat'+(S.upd?.sz?' ('+(S.upd.sz/1048576).toFixed(0)+' MB)':'');
   b.dataset.st=!nw?'chk':dl||left>0?'inst':'dl';clearTimeout(S.uOneT);if(!nw&&S.upd&&Date.now()-S.upd.t<60000)S.uOneT=setTimeout(updOne,60000-(Date.now()-S.upd.t)+200)}
+document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('[data-acch]');if(!h)return;const a=h.parentElement,was=a.classList.contains('open');document.querySelectorAll('#set .acc.open').forEach(x=>x.classList.remove('open'));if(!was){a.classList.add('open');setTimeout(()=>a.scrollIntoView({block:'nearest',behavior:'smooth'}),50)}});
 $('#uLater').onclick=()=>{try{localStorage.setItem('updSkip',String(S.upd?.n))}catch(e){}updOne()};
 $('#upc').onclick=()=>{if(S.chkBusy)return;toast('Kontroluji aktualizaci…');chk().then(()=>{updOne();toast(updNew()?'Je k dispozici nová verze '+S.upd.n:'Máš nejnovější verzi '+curBuild())})};
 $('#uOne').onclick=()=>{const st=$('#uOne').dataset.st;if(st==='dl')doUpdate();else if(st==='inst'){L('otevřít stažené');if(APP&&APP.openDownloads)APP.openDownloads();else doUpdate()}else chk().then(updOne)};
@@ -1333,6 +1342,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['98','21. 12. 2026',['Menu: čtyři rozbalovací řádky (Aktualizace, Widget, Záloha, Obnova a klíče). Klepnutím se rozbalí a ostatní se zasunou, znovu klepnutí ho zasune']],
  ['97','21. 12. 2026',['Ikona: nálepka se naklání doprava jako čepice v Receptáři']],
  ['96','21. 12. 2026',['Větší ikona; aktualizace vypadají jako v Receptáři: karta „Je k dispozici nová verze“ s tlačítky Stáhnout a aktualizovat / Později, kontrola šipkami u čísla verze dole']],
  ['95','21. 12. 2026',['Nový vzhled ve stylu Receptáře: ikona (krémová nálepka s grafem na tmavě zeleném pozadí), nadpisy patkovým písmem a mátová zelená místo žluté']],
