@@ -555,7 +555,7 @@ function renderUpd(){
 
 }
 /* jedno tlačítko: zkontrolovat → stáhnout a nainstalovat → instalovat (otevřít stažené) */
-function updOne(){const b=$('#uOne');if(!b)return;const nw=updNew(),skip=nw&&localStorage.getItem('updSkip')===String(S.upd?.n),box=$('#uBox');const ad=$('#accUpdDot');if(ad)ad.hidden=!nw;const as=$('#acs_upd');if(as)as.textContent=nw?'Je k dispozici nová verze '+S.upd.n:S.chkBusy?'Kontroluji…':'Kontrola nové verze';if(box){box.hidden=!nw||skip;$('#uT').textContent=nw?'Je k dispozici nová verze '+S.upd.n:'';$('#uH').textContent=nw?'Stáhne se z GitHubu'+(S.upd?.sz?' (asi '+(S.upd.sz/1048576).toFixed(0)+' MB)':'')+'. Pak ho otevři a dej Aktualizovat, seznam a nastavení zůstanou.':'';const ui=$('#uInfo');if(ui&&APP){ui.textContent=!nw&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild()+'.':S.chkBusy?'⏳ Kontroluji…':'Nové verze se stahují z GitHubu. Hned zkontrolovat: šipky u čísla verze dole.'}const uc=$('#upc');if(uc)uc.style.opacity=S.chkBusy?.4:1}const dl=nw&&S.updDl===S.upd?.n,left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;
+function updOne(){const b=$('#uOne');if(!b||S.webRun)return;const nw=updNew(),skip=nw&&localStorage.getItem('updSkip')===String(S.upd?.n),box=$('#uBox');const ad=$('#accUpdDot');if(ad)ad.hidden=!nw;const as=$('#acs_upd');if(as)as.textContent=nw?'Je k dispozici nová verze '+S.upd.n:S.chkBusy?'Kontroluji…':'Kontrola nové verze';if(box){box.hidden=!nw||skip;$('#uT').textContent=nw?'Je k dispozici nová verze '+S.upd.n:'';$('#uH').textContent=nw?'Stáhne se z GitHubu'+(S.upd?.sz?' (asi '+(S.upd.sz/1048576).toFixed(0)+' MB)':'')+'. Pak ho otevři a dej Aktualizovat, seznam a nastavení zůstanou.':'';const ui=$('#uInfo');if(ui&&APP){ui.textContent=!nw&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild()+'.':S.chkBusy?'⏳ Kontroluji…':'Nové verze se stahují z GitHubu. Hned zkontrolovat: šipky u čísla verze dole.'}const uc=$('#upc');if(uc)uc.style.opacity=S.chkBusy?.4:1}const dl=nw&&S.updDl===S.upd?.n,left=S.updT?Math.ceil((60000-(Date.now()-S.updT))/1000):0;
   b.hidden=!nw;b.disabled=false;b.className='btn';
   b.textContent=S.chkBusy&&!nw?'⏳ Kontroluji…':!nw?(APP&&S.upd&&S.upd.n&&Date.now()-S.upd.t<60000?'✓ Máš nejnovější verzi '+curBuild():'🔄 Zkontrolovat aktualizaci'):dl||left>0?'📦 Nainstalovat':'⬇ Aktualizovat';
   b.dataset.st=!nw?'chk':dl||left>0?'inst':'dl';clearTimeout(S.uOneT);if(!nw&&S.upd&&Date.now()-S.upd.t<60000)S.uOneT=setTimeout(updOne,60000-(Date.now()-S.upd.t)+200)}
@@ -563,10 +563,12 @@ document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest
 $('#uLater').onclick=()=>{try{localStorage.setItem('updSkip',String(S.upd?.n))}catch(e){}updOne()};
 $('#upc').onclick=()=>{if(S.chkBusy)return;toast('Kontroluji aktualizaci…');chk().then(()=>{updOne();toast(updNew()?'Je k dispozici nová verze '+S.upd.n:'Máš nejnovější verzi '+curBuild())})};
 $('#uOne').onclick=()=>{const st=$('#uOne').dataset.st;if(st==='dl')doUpdate();else if(st==='inst'){L('otevřít stažené');if(APP&&APP.openDownloads)APP.openDownloads();else doUpdate()}else chk().then(updOne)};
-function doUpdate(){if(!S.upd)return;if(S.updT&&Date.now()-S.updT<60000){toast('Stahování už běží, otevírám Stažené.');if(APP&&APP.openDownloads)APP.openDownloads();return}S.updT=Date.now();L('aktualizace na '+S.upd.n);
+function doUpdate(){if(!S.upd)return;if(APP&&APP.webUpdate){if(!S.webRun){S.webRun=1;L('aktualizace na '+S.upd.n);updMsg('Stahuji novou verzi…');APP.webUpdate(S.upd.n)}return}apkUpdate()}
+window.pocApk=()=>{S.webRun=0;toast('Tahle verze mění i appku samotnou, proto se musí jednou nainstalovat.');apkUpdate()};
+function apkUpdate(){if(S.updT&&Date.now()-S.updT<60000){toast('Stahování už běží, otevírám Stažené.');if(APP&&APP.openDownloads)APP.openDownloads();return}S.updT=Date.now();L('aktualizace na '+S.upd.n);
   if(APP&&APP.installUpdate){updMsg('Stahuji novou verzi…');APP.installUpdate(S.upd.url)}
   else{location.href=S.upd.url;updMsg('Stahuje se v prohlížeči. Pak soubor otevři a dej Aktualizovat.')}}
-function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);if(/^(Máš nejnovější|Kontroluji|Je k dispozici)/.test(t)){['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=''});updOne();return}if(/^Staženo/.test(t)&&S.upd){S.updDl=S.upd.n;updOne()}['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
+function updMsg(t){if(!/\d %/.test(t))L('aktualizace: '+t);if(S.webRun){const b=$('#uOne'),p=t.match(/\d+ %/);if(/nepovedl/.test(t)){S.webRun=0;toast(t);updOne()}else if(b){b.hidden=false;b.disabled=true;b.textContent='⏳ '+(p?p[0]:'Stahuji…')}}if(/^(Máš nejnovější|Kontroluji|Je k dispozici)/.test(t)){['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=''});updOne();return}if(/^Staženo/.test(t)&&S.upd){S.updDl=S.upd.n;updOne()}['#uMsg'].forEach(s=>{const e=$(s);if(e)e.textContent=t})}
 window.grafarUpd=updMsg;
 function autoUpd(){if(!S.uAuto||!APP||navigator.onLine===false)return;if(S.upd&&Date.now()-S.upd.t<12*3600000)return;checkUpdate().then(render).catch(()=>{})}
 
@@ -1344,6 +1346,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['101','23. 12. 2026',['Aktualizace probíhá celá v appce: nic se nestahuje do telefonu a není potřeba otevírat soubory']],
  ['100','22. 12. 2026',['Menu: řádek Aktualizace zmizel, při nové verzi je tlačítko „Aktualizovat“ přímo dole vedle čísla verze; automatická kontrola nejvýš 2× denně']],
  ['99','22. 12. 2026',['Menu: Aktualizace jsou úplně dole nad číslem verze, jako v Receptáři']],
  ['98','21. 12. 2026',['Menu: čtyři rozbalovací řádky (Aktualizace, Widget, Záloha, Obnova a klíče). Klepnutím se rozbalí a ostatní se zasunou, znovu klepnutí ho zasune']],
@@ -1511,7 +1514,7 @@ $('#cur').onchange=e=>{S.cur=e.target.value;save('cur',S.cur);render()};
 let tm;function timer(){clearInterval(tm);const s=+(W?Math.max(+S.rf,300)||300:S.rf);if(s)tm=setInterval(()=>{if(!document.hidden)refresh()},s*1000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncFired();refresh()}});
 if(!APP&&'serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-setTimeout(()=>{try{S.pfs.forEach(p=>{if(!p.sum)exSync(p)})}catch(e){}},4000);L('spuštění, verze '+(APP?curBuild():'web'));syncFired();alBadge();render();refresh();timer();autoUpd();try{const p=APP&&APP.takeOpen?APP.takeOpen():'';if(p)grafarOpen(p,true)}catch(e){}
+setTimeout(()=>{try{S.pfs.forEach(p=>{if(!p.sum)exSync(p)})}catch(e){}},4000);if(APP&&APP.webOk)setTimeout(()=>APP.webOk(),0);L('spuštění, verze '+(APP?curBuild():'web'));syncFired();alBadge();render();refresh();timer();autoUpd();try{const p=APP&&APP.takeOpen?APP.takeOpen():'';if(p)grafarOpen(p,true)}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)S.fromW=false});
 }
 </script>

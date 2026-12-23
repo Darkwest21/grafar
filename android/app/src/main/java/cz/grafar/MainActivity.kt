@@ -37,6 +37,17 @@ class MainActivity : Activity() {
     }
 
     inner class Bridge {
+        /* aktualizace uvnitř appky (viz WebUpdate.kt) */
+        @JavascriptInterface
+        fun webUpdate(n: Int) {
+            WebUpdate.update(this@MainActivity, n, { t -> jsMsg(t) },
+                { runOnUiThread { web.evaluateJavascript("window.pocApk&&pocApk()", null) } },
+                { runOnUiThread { web.clearCache(true); loadWeb() } })
+        }
+
+        @JavascriptInterface
+        fun webOk() = WebUpdate.ok(this@MainActivity)
+
         @JavascriptInterface
         fun leave() { runOnUiThread { moveTaskToBack(true) } }
 
@@ -189,10 +200,7 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun versionCode(): Int = try {
-            @Suppress("DEPRECATION")
-            packageManager.getPackageInfo(packageName, 0).versionCode
-        } catch (e: Exception) { 0 }
+        fun versionCode(): Int = WebUpdate.version(this@MainActivity)
 
         @JavascriptInterface
         fun installUpdate(url: String) {
@@ -436,6 +444,16 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /* stažený obsah, který do 20 s neohlásí, že běží, se zahodí a načte se ten z APK */
+    private fun loadWeb() {
+        WebUpdate.loading()
+        web.loadUrl(START_URL)
+        web.removeCallbacks(watchdog)
+        web.postDelayed(watchdog, 20_000)
+    }
+
+    private val watchdog = Runnable { if (WebUpdate.broken(this)) { web.clearCache(true); web.loadUrl(START_URL) } }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         cleanupUpdate()
@@ -444,13 +462,14 @@ class MainActivity : Activity() {
         window.statusBarColor = 0xFF000000.toInt()
         @Suppress("DEPRECATION")
         window.navigationBarColor = 0xFF000000.toInt()
+        WebUpdate.start(this)
         web = WebView(this)
         web.setBackgroundColor(0xFF0D1117.toInt())
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
         web.addJavascriptInterface(Bridge(), "GrafarApp")
         val loader = WebViewAssetLoader.Builder()
-            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
+            .addPathHandler("/assets/", WebUpdate.handler(applicationContext))
             .build()
         web.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, req: WebResourceRequest): WebResourceResponse? =
@@ -479,7 +498,7 @@ class MainActivity : Activity() {
         if (android.os.Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { doBack() }
         }
-        if (savedInstanceState != null) web.restoreState(savedInstanceState) else web.loadUrl(START_URL)
+        if (savedInstanceState != null) web.restoreState(savedInstanceState) else loadWeb()
     }
 
     private fun httpDone(id: String, code: Int, body: String) {

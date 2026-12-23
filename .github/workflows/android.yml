@@ -36,10 +36,18 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'grafar' }}
         run: gradle -p android assembleRelease --stacktrace
       - run: cp android/app/build/outputs/apk/release/app-release.apk grafar.apk
+      - name: Balíček pro aktualizaci uvnitř appky
+        run: |
+          (cd android/app/src/main/assets/www && zip -qr -X "$GITHUB_WORKSPACE/web.zip" .)
+          printf '{"n":%s,"nat":"%s","sha256":"%s","size":%s}\n' "${{ github.run_number }}" "$(cat android/app/build/native.txt)" "$(sha256sum web.zip | cut -d' ' -f1)" "$(stat -c%s web.zip)" > web.json
+          cat web.json
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: Grafář pro Android (${{ github.run_number }})
           body: Stáhni grafar.apk a nainstaluj v telefonu.
-          files: grafar.apk
+          files: |
+            grafar.apk
+            web.zip
+            web.json
           make_latest: true
