@@ -38,7 +38,7 @@ jobs:
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'grafar' }}
-        run: gradle -p android assembleRelease --stacktrace -Pandroid.injected.version.code=$VERZE -Pandroid.injected.version.name=$VERZE
+        run: gradle -p android assembleRelease --stacktrace -I "$GITHUB_WORKSPACE/tools/verze.init.gradle"
       - run: cp android/app/build/outputs/apk/release/app-release.apk grafar.apk
       - name: Balíček pro aktualizaci uvnitř appky
         run: |
