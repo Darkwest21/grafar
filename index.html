@@ -563,7 +563,10 @@ document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest
 $('#uLater').onclick=()=>{try{localStorage.setItem('updSkip',String(S.upd?.n))}catch(e){}updOne()};
 $('#upc').onclick=()=>{if(S.chkBusy)return;toast('Kontroluji aktualizaci…');chk().then(()=>{updOne();toast(updNew()?'Je k dispozici nová verze '+S.upd.n:'Máš nejnovější verzi '+curBuild())})};
 $('#uOne').onclick=()=>{const st=$('#uOne').dataset.st;if(st==='dl')doUpdate();else if(st==='inst'){L('otevřít stažené');if(APP&&APP.openDownloads)APP.openDownloads();else doUpdate()}else chk().then(updOne)};
-function doUpdate(){if(!S.upd)return;if(APP&&APP.webUpdate){if(!S.webRun){S.webRun=1;L('aktualizace na '+S.upd.n);updMsg('Stahuji novou verzi…');APP.webUpdate(S.upd.n)}return}apkUpdate()}
+async function doUpdate(){if(!S.upd)return;if(APP&&APP.webUpdate){if(!S.webRun){S.webRun=1;
+  /* nabídka může být půl dne stará, proto nejdřív ověřit, co je nejnovější */
+  if(Date.now()-S.upd.t>60000){updMsg('Hledám nejnovější verzi…');try{await checkUpdate()}catch(e){L('aktualizace: '+e.message)}if(!updNew()){S.webRun=0;render();toast('Máš nejnovější verzi '+curBuild());return}}
+  L('aktualizace na '+S.upd.n);updMsg('Stahuji novou verzi…');APP.webUpdate(S.upd.n)}return}apkUpdate()}
 window.pocApk=()=>{S.webRun=0;toast('Tahle verze mění i appku samotnou, proto se musí jednou nainstalovat.');apkUpdate()};
 function apkUpdate(){if(S.updT&&Date.now()-S.updT<60000){toast('Stahování už běží, otevírám Stažené.');if(APP&&APP.openDownloads)APP.openDownloads();return}S.updT=Date.now();L('aktualizace na '+S.upd.n);
   if(APP&&APP.installUpdate){updMsg('Stahuji novou verzi…');APP.installUpdate(S.upd.url)}
@@ -1346,6 +1349,7 @@ $('#menuB').onclick=()=>{$('#kTD').value=S.kTD;$('#kCG').value=S.kCG;$('#rf').va
 $('#saveS').onclick=()=>{S.kTD=$('#kTD').value.trim();S.kCG=$('#kCG').value.trim();S.rf=$('#rf').value;save('kTD',S.kTD);save('kCG',S.kCG);save('rf',S.rf);$('#set').classList.remove('on');timer();refresh(true)};
 $('#uAuto').onchange=e=>{S.uAuto=e.target.checked;save('uAuto',S.uAuto)};
 const CHLOG=[
+ ['102','25. 12. 2026',['Aktualizovat si nejdřív ověří, co je nejnovější, a stáhne rovnou to']],
  ['101','23. 12. 2026',['Aktualizace probíhá celá v appce: nic se nestahuje do telefonu a není potřeba otevírat soubory']],
  ['100','22. 12. 2026',['Menu: řádek Aktualizace zmizel, při nové verzi je tlačítko „Aktualizovat“ přímo dole vedle čísla verze; automatická kontrola nejvýš 2× denně']],
  ['99','22. 12. 2026',['Menu: Aktualizace jsou úplně dole nad číslem verze, jako v Receptáři']],
