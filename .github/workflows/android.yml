@@ -11,6 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Číslo verze (jedno všude, musí být vyšší než poslední vydání)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/verze.py --vydat
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,17 +38,17 @@ jobs:
         env:
           KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS || 'grafar' }}
-        run: gradle -p android assembleRelease --stacktrace
+        run: gradle -p android assembleRelease --stacktrace -Pandroid.injected.version.code=$VERZE -Pandroid.injected.version.name=$VERZE
       - run: cp android/app/build/outputs/apk/release/app-release.apk grafar.apk
       - name: Balíček pro aktualizaci uvnitř appky
         run: |
           (cd android/app/src/main/assets/www && zip -qr -X "$GITHUB_WORKSPACE/web.zip" .)
-          printf '{"n":%s,"nat":"%s","sha256":"%s","size":%s}\n' "${{ github.run_number }}" "$(cat android/app/build/native.txt)" "$(sha256sum web.zip | cut -d' ' -f1)" "$(stat -c%s web.zip)" > web.json
+          printf '{"n":%s,"nat":"%s","sha256":"%s","size":%s}\n' "$VERZE" "$(cat android/app/build/native.txt)" "$(sha256sum web.zip | cut -d' ' -f1)" "$(stat -c%s web.zip)" > web.json
           cat web.json
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-${{ github.run_number }}
-          name: Grafář pro Android (${{ github.run_number }})
+          tag_name: apk-${{ env.VERZE }}
+          name: Grafář ${{ env.VERZE }}
           body: Stáhni grafar.apk a nainstaluj v telefonu.
           files: |
             grafar.apk

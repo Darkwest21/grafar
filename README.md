@@ -22,3 +22,8 @@
 1. Apka musí běžet na webové adrese (https). Stránky claude.ai to neumí, protože blokují stahování cen z cizích serverů.
 2. Otevři adresu v Chrome na Motorole → menu ⋮ → „Přidat na plochu“ / „Nainstalovat aplikaci“.
 3. Widget: viz poznámka ve vlákně (opravdový widget Androidu potřebuje malou nativní aplikaci).
+
+## Verze
+Jedno celé číslo všude: v appce, v „Co je nového“, v názvu vydání na GitHubu i v Androidu. Nikdy 0.14, 1.12 ani 1.0.22.
+Číslo se píše jen jednou, jako první položka `CHLOG` v `index.html`. Každé vydání = o 1 víc než poslední, jinak `tools/verze.py` sestavení zastaví.
+Vydání se jmenuje „Název číslo“ (třeba „Stromář 22“), značka je `apk-číslo`.
